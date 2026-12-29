@@ -4,42 +4,38 @@ Your intention for the day, just above your tabs.
 
 Linux · macOS · Windows · MIT · No account · No telemetry
 
+<p align="center"><img src="docs/readme/totem.png" width="560" alt="A small spinning top on a desk, drawn in pale blue"></p>
+
+## The totem
+
+In *Inception*, each of the team carries a totem. It is a small, ordinary object, a top, a die, a chess piece, but only its owner knows exactly how it feels in the hand, how it falls, how it spins. When the layers of dreams start to blur, the totem is how they tell what is real. One look, and they know whether they are living their own life or wandering through someone else's design.
+
+A working day has its own layers. Work, messages, news, family plans, a video someone sent, an inbox that never empties. Each window is a small world with its own urgency, and it is easy to drift from one to the next for hours without ever choosing where the attention goes.
+
+Intend is a totem for the desktop.
+
+## What it is
+
+One sentence, written in the morning, that stays in sight all day.
+
+It sits in a slim strip just above the tabs, quiet and always there. A glance is enough to tell whether the day is still going in the direction chosen that morning, or somewhere else entirely.
+
+It does not block sites, count minutes or send reminders. It only remembers what the day was meant to be about.
+
 ![Intend on a busy desktop: the day's sentence above the tabs and the capture box open](docs/readme/hero.png)
 
-## Why I built Intend
+## How it helps
 
-It's New Year's Day. I want to spend my days a little more intentionally.
-
-Then I open my laptop. Work, messages, news, family plans. Everything is a tab away. Sometimes I look up and realise I've been busy for hours without really choosing what to give my attention to.
-
-In *Inception*, the characters carry a totem, a small personal object that helps them tell whether they're dreaming.
-
-I wanted something similar for my desktop. Something quiet that reminds me of the direction I chose before the day got busy.
-
-Intend is that for me.
-
-**It doesn't tell me what to do. It reminds me what I meant to do.**
-
-## How it works
-
-**Morning**
-
-Write one sentence about how you want to spend today.
+**Morning.** Write one sentence about how today should be spent.
 
 <img src="docs/readme/companion.png" width="420" alt="The strip: Close the laptop when lunch is ready.">
 
-**All day**
+**All day.** The sentence stays above everything else. When something pulls you away, press `Ctrl+Shift+Space` (`Cmd+Shift+Space` on Mac), write down what happened and press Return. The note is saved and you are back where you were. Esc keeps it as a draft for later.
 
-Your sentence stays in sight, above your tabs. When something pulls you away, press `Ctrl+Shift+Space` (`Cmd+Shift+Space` on Mac), write a thought and press Return.
-
-You're back where you were. Press Esc if you'd rather finish writing later.
-
-**Evening**
-
-Read what you've captured. Ask yourself what stayed with you, then close the day. You can leave tomorrow's sentence ready if you like.
+**Evening.** Read back the moments you caught. Ask what stayed with you, then close the day. Tomorrow's sentence can be written tonight, ready for the morning.
 
 <table><tr>
-<td><img src="docs/readme/day.png" alt="The day view with captured thoughts"><br><sub>Your day, and the moments you noticed</sub></td>
+<td><img src="docs/readme/day.png" alt="The day view with captured thoughts"><br><sub>The day, and the moments noticed</sub></td>
 <td><img src="docs/readme/day-calendar.png" alt="The calendar"><br><sub>Look back, or leave tomorrow's sentence ready</sub></td>
 </tr></table>
 
@@ -47,11 +43,11 @@ Read what you've captured. Ask yourself what stayed with you, then close the day
 
 No account, no sync, no analytics.
 
-Your words stay on your computer, in a local SQLite database and plain Markdown files in `~/Documents/Intend`. You can read your entries without Intend.
+Everything stays on your computer: a local SQLite database and a plain Markdown file per day in `~/Documents/Intend`, readable without Intend.
 
 It uses around 100 MB of memory and almost no CPU when idle, though this varies by system.
 
-It's there when you need it. The rest of the time, it stays out of your way.
+It is there when you need it. The rest of the time, it stays out of the way.
 
 ## Install
 

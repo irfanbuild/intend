@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 300" width="1120" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f7fb"/><stop offset="1" stop-color="#e3ecf4"/></linearGradient>
+    <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbe5ee"/><stop offset="1" stop-color="#c9d7e4"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3e5c79"/><stop offset=".45" stop-color="#6f93b5"/><stop offset=".6" stop-color="#8eaecb"/><stop offset="1" stop-color="#2f4a63"/></linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c27b4f"/><stop offset=".5" stop-color="#eab08a"/><stop offset="1" stop-color="#a8653d"/></linearGradient>
+    <radialGradient id="shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#2b3f55" stop-opacity=".28"/><stop offset="1" stop-color="#2b3f55" stop-opacity="0"/></radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+  </defs>
+  <rect width="560" height="300" rx="22" fill="url(#bg)"/>
+  <path d="M0 214 H560 V278 a22 22 0 0 1 -22 22 H22 a22 22 0 0 1 -22 -22 Z" fill="url(#desk)"/>
+  <line x1="0" y1="214" x2="560" y2="214" stroke="#b7c7d7" stroke-width="1"/>
+  <!-- sun, faint, like the app mark -->
+  <circle cx="452" cy="74" r="20" fill="#eab08a" opacity=".35"/>
+  <!-- shadow -->
+  <ellipse cx="282" cy="218" rx="70" ry="9" fill="url(#shadow)"/>
+  <!-- motion arcs -->
+  <g fill="none" stroke="#6f93b5" stroke-linecap="round" opacity=".45">
+    <path d="M196 150 q-14 18 0 36" stroke-width="2.2"/>
+    <path d="M182 144 q-20 24 0 48" stroke-width="1.6" opacity=".6"/>
+    <path d="M364 150 q14 18 0 36" stroke-width="2.2"/>
+    <path d="M378 144 q20 24 0 48" stroke-width="1.6" opacity=".6"/>
+  </g>
+  <!-- the top, tilted slightly while spinning -->
+  <g transform="rotate(6 280 212)">
+    <rect x="273" y="78" width="14" height="40" rx="7" fill="#2f4a63"/>
+    <path d="M222 132 C222 112 250 104 280 104 C310 104 338 112 338 132 C338 160 304 190 284 210 Q280 214 276 210 C256 190 222 160 222 132 Z" fill="url(#body)"/>
+    <path d="M224 140 C240 148 320 148 336 140 L333 150 C316 158 244 158 227 150 Z" fill="url(#band)"/>
+    <path d="M240 122 C252 113 268 111 280 111" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".45" filter="url(#soft)"/>
+  </g>
+</svg>
