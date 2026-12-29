@@ -22,7 +22,7 @@ It sits in a slim strip just above the tabs, quiet and always there. A glance is
 
 It does not block sites, count minutes or send reminders. It only remembers what the day was meant to be about.
 
-![Intend on a busy desktop: the day's sentence above the tabs and the capture box open](docs/readme/hero.png)
+![Ctrl+Shift+Space opens the capture box over a busy desktop; a thought is typed and saved, and the box disappears](docs/readme/capture.gif)
 
 ## How it helps
 
