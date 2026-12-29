@@ -51,11 +51,11 @@ It is there when you need it. The rest of the time, it stays out of the way.
 
 ## Install
 
-CI builds unsigned packages. Download the artifact from the latest green CI run on `main`.
+Download the latest installer from [Releases](https://github.com/irfanbuild/intend/releases/latest). The builds are unsigned for now.
 
 ### Linux (.deb)
 
-Download the `intend-deb` artifact (`gh run download <run-id> -n intend-deb`), then:
+Download `Intend_<version>_amd64.deb`, then:
 
 ```
 sudo apt install ./Intend_<version>_amd64.deb
@@ -65,11 +65,11 @@ Remove the app with `sudo apt remove intend`. Your journal stays.
 
 ### macOS (.dmg)
 
-Download the `intend-dmg` artifact. The build is unsigned. The first time, right-click the app and choose **Open**.
+Download `Intend_<version>_universal.dmg`. The first time, right-click the app and choose **Open**.
 
 ### Windows (.msi or .exe)
 
-Download the `intend-windows` artifact. The build is unsigned. If SmartScreen appears, choose **More info**, then **Run anyway**.
+Download the `.msi` or the `-setup.exe`. If SmartScreen appears, choose **More info**, then **Run anyway**.
 
 ## Shortcut
 
