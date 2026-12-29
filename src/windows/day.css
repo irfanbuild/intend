@@ -1,0 +1,155 @@
+html, body, #root { height: 100%; overflow: hidden; background: transparent; }
+body { background: transparent; }
+.day {
+  height: 100%;
+  min-height: 0;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--hairline);
+  flex: none;
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; min-width: 120px; }
+.nav { flex: 1; display: flex; justify-content: center; align-items: center; gap: 12px; }
+.nav .label { min-width: 220px; text-align: center; }
+.art {
+  height: 132px;
+  background: #f4efe4 url("../assets/Landscape-pale.webp") center/cover no-repeat;
+  position: relative;
+}
+html[data-palette="mist"] .art {
+  background-image: url("../assets/Landscape-mist.webp");
+}
+html[data-palette="original"] .art {
+  background-image: url("../assets/Landscape.webp");
+}
+.content {
+  width: min(744px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 20px 0 24px;
+  flex: 1;
+  overflow: auto;
+}
+.kicker {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+}
+.serif {
+  font-family: var(--serif);
+  font-weight: 400;
+}
+.morning h1 { font-size: 40px; margin: 10px 0 28px; }
+.morning input, .edit-line {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+  font-family: var(--serif);
+  font-size: 28px;
+  padding: 8px 0 12px;
+}
+.help { color: var(--muted); margin-top: 10px; }
+.row-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 48px;
+}
+.intention {
+  font-size: 36px;
+  line-height: 1.15;
+  margin: 8px 0 0;
+}
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 36px 0 8px;
+}
+.section-head h2 { font-family: var(--serif); font-size: 25px; font-weight: 400; margin: 0; }
+.thought {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  background: transparent;
+  text-align: left;
+  padding: 14px 0;
+  font-size: 17px;
+}
+.thought time { color: var(--muted); font-size: 15px; }
+.thought.no-clock { grid-template-columns: 1fr; }
+.add-thought { margin: 12px 0 8px; }
+.add-thought textarea {
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--paper);
+  padding: 10px 12px;
+  font-size: 17px;
+}
+.add-thought-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+}
+.empty { color: var(--muted); padding: 18px 0; }
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 36px;
+}
+.dialog {
+  position: absolute;
+  inset: 0;
+  background: rgba(41, 60, 78, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+}
+.dialog .card {
+  width: min(520px, calc(100% - 32px));
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+.dialog p { font-size: 17px; white-space: pre-wrap; }
+.menu-pop {
+  position: absolute;
+  right: 16px;
+  top: 48px;
+  background: var(--paper);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 6px;
+  min-width: 180px;
+  z-index: 3;
+}
+.menu-pop button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 8px 10px;
+}
+.guide { color: var(--muted); font-size: 13px; float: right; }

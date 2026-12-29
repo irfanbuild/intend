@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36" aria-label="Intend">
+  <path d="M10.5 25.5a7.5 7.5 0 0 1 15 0Z" fill="#e39a6a"/>
+  <path d="M4.5 25.5H31.5" fill="none" stroke="#293c4e" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M18 6.5v3.5M8 11.5l2.6 2M28 11.5l-2.6 2" fill="none" stroke="#293c4e" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

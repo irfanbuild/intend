@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Intend
+Comment=Look up before the next tab.
+Exec=intend
+Icon=intend
+Terminal=false
+Categories=Utility;
+StartupNotify=true
+StartupWMClass=intend
+Actions=capture;
+
+[Desktop Action capture]
+Name=Capture a thought
+Exec=intend --capture

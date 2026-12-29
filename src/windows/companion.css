@@ -1,0 +1,113 @@
+html, body, #root { height: 100%; overflow: hidden; background: transparent; }
+body { background: transparent; }
+.companion {
+  --strip-height: 60px;
+  --strip-scale: 1;
+  --strip-text: 16px;
+  --strip-mark: 28px;
+  --strip-pen: 44px;
+  height: 100%;
+  min-height: var(--strip-height);
+  background: var(--paper);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  position: relative;
+  cursor: grab;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.companion, .companion * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.strip {
+  height: var(--strip-height);
+  display: flex;
+  align-items: center;
+  gap: calc(10px * var(--strip-scale));
+  padding: 0 calc(10px * var(--strip-scale)) 0 calc(12px * var(--strip-scale));
+}
+.companion .handle {
+  width: calc(var(--strip-mark) + 8px);
+  height: calc(var(--strip-mark) + 8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+}
+.companion .mark {
+  width: var(--strip-mark);
+  height: var(--strip-mark);
+}
+.companion .mark .sun {
+  fill: var(--clay);
+  opacity: 0.92;
+  transition: fill 150ms ease, opacity 150ms ease, filter 150ms ease;
+}
+.companion:hover .mark .sun {
+  fill: var(--clay-bright);
+  opacity: 1;
+  filter: drop-shadow(0 0 5px var(--clay-bright));
+}
+@media (prefers-reduced-motion: reduce) {
+  .companion .mark .sun {
+    transition: none;
+  }
+}
+.companion .words {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: var(--strip-text);
+  min-width: 0;
+  padding: calc(8px * var(--strip-scale)) 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.companion .words-clip {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.companion .words-track {
+  display: inline;
+  white-space: nowrap;
+}
+.companion .words.marquee .words-clip {
+  text-overflow: clip;
+}
+.companion .words.marquee .words-track {
+  display: inline-block;
+  transform: translateX(0);
+  animation: strip-marquee 9s ease-in-out var(--marquee-iterations, 2);
+}
+@keyframes strip-marquee {
+  0%, 14% { transform: translateX(0); }
+  46%, 60% { transform: translateX(calc(-1 * var(--marquee-shift, 0px))); }
+  92%, 100% { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .companion .words.marquee .words-track {
+    animation: none;
+  }
+}
+.companion .pen {
+  width: var(--strip-pen);
+  height: var(--strip-pen);
+  border: 0;
+  background: transparent;
+  color: var(--action);
+  border-radius: calc(10px * var(--strip-scale));
+  font-size: var(--strip-text);
+}
+.hint {
+  margin: 0 calc(12px * var(--strip-scale)) 10px calc(48px * var(--strip-scale));
+  color: var(--muted);
+  font-size: 13px;
+}
+.companion.masked .words {
+  flex: 1;
+}

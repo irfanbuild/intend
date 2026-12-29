@@ -1,0 +1,23 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "preferences",
+  "description": "Preferences window",
+  "windows": ["preferences"],
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-start-resize-dragging",
+    "allow-get-flags",
+    "allow-get-desktop-status",
+    "allow-set-palette",
+    "allow-set-masked",
+    "allow-set-strip-size",
+    "allow-set-keep-above",
+    "allow-set-launch-at-login",
+    "allow-setup-capture-shortcut",
+    "allow-hide-companion",
+    "allow-show-companion",
+    "allow-hide-preferences",
+    "allow-flush-ack"
+  ]
+}

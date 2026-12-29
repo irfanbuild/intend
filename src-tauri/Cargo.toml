@@ -1,0 +1,45 @@
+[package]
+name = "intend"
+version = "0.1.0"
+description = "A calm desktop companion for the gaps between things."
+authors = ["Irfan Suleman"]
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "intend_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
+tauri-plugin-single-instance = "2"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "fs", "io-util", "time", "net"] }
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = { version = "0.19", features = ["v3_24"] }
+webkit2gtk = { version = "3", features = ["v2_40"] }
+# X11 server time and _NET_WM_USER_TIME so capture can take focus without a startup token.
+gdkx11 = { version = "0.19", features = ["v3_24"] }
+
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+# Native global shortcut for capture. Linux keeps the GNOME custom keybinding.
+tauri-plugin-global-shortcut = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

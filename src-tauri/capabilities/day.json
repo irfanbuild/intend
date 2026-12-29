@@ -1,0 +1,28 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "day",
+  "description": "Day window",
+  "windows": ["day"],
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-start-resize-dragging",
+    "allow-get-snapshot",
+    "allow-get-flags",
+    "allow-get-day",
+    "allow-save-draft",
+    "allow-commit-thought",
+    "allow-set-intention",
+    "allow-close-day",
+    "allow-reopen-day",
+    "allow-delete-thought",
+    "allow-delete-day",
+    "allow-skip-morning",
+    "allow-open-capture",
+    "allow-hide-companion",
+    "allow-hide-day",
+    "allow-open-preferences",
+    "allow-quit-app",
+    "allow-flush-ack"
+  ]
+}
