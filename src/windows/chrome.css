@@ -17,6 +17,7 @@ body { background: transparent; }
   background: var(--paper);
   border: 1px solid var(--hairline);
   border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(38, 57, 75, 0.12);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 12%, transparent);
   overflow: hidden;
   display: flex;

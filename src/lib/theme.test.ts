@@ -62,6 +62,9 @@ describe("appearance", () => {
         const tokens = tokensFor(palette, mode);
         expect(contrast(tokens.ink, tokens.paper)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(tokens.ink, tokens.page)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(tokens.muted, tokens.paper)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(tokens.muted, tokens.page)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(tokens.muted, tokens.soft)).toBeGreaterThanOrEqual(4.5);
       }
     }
   });

@@ -51,6 +51,7 @@ export type Flags = {
   skippedDay: string | null;
   palette: string;
   appearance: string;
+  systemScheme: string;
   masked: boolean;
   keepAbove: boolean;
   launchAtLogin: boolean;

@@ -42,7 +42,7 @@ const TOKENS: Record<Palette, Tokens> = {
     page: "#f2f3f4",
     paper: "#fdfdfe",
     ink: "#303740",
-    muted: "#626c76",
+    muted: "#616b75",
     action: "#505c68",
     hairline: "#e5e8eb",
     clay: "#a1adb9",
@@ -55,7 +55,7 @@ const TOKENS: Record<Palette, Tokens> = {
     page: "#eef4f8",
     paper: "#fcfdff",
     ink: "#293c4e",
-    muted: "#5e7284",
+    muted: "#5a6e80",
     action: "#4f6f8b",
     hairline: "#e1e9f0",
     clay: "#8eacc3",
@@ -110,6 +110,7 @@ const DARK_TOKENS: Record<Palette, Tokens> = {
 
 let activePalette: Palette = "blue";
 let activeAppearance: Appearance = "system";
+let nativeScheme: ResolvedAppearance | null = null;
 let media: MediaQueryList | null = null;
 
 export function normalizePalette(value: string | null | undefined): Palette {
@@ -140,6 +141,8 @@ export function tokensFor(
 }
 
 function prefersDarkScheme(): boolean {
+  if (nativeScheme === "dark") return true;
+  if (nativeScheme === "light") return false;
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-color-scheme: dark)").matches;
 }
 
@@ -179,9 +182,12 @@ function ensureMediaListener() {
 export function applyTheme(
   palette: string | null | undefined,
   appearance: string | null | undefined,
+  systemScheme?: string | null,
 ) {
   activePalette = normalizePalette(palette);
   activeAppearance = normalizeAppearance(appearance);
+  if (systemScheme === "light" || systemScheme === "dark") nativeScheme = systemScheme;
+  else if (systemScheme === "") nativeScheme = null;
   ensureMediaListener();
   paint();
 }

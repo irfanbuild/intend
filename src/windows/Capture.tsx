@@ -40,7 +40,7 @@ export function Capture() {
       api.snapshot(),
       api.flags().catch(() => null),
     ]);
-    if (nextFlags) applyTheme(nextFlags.palette, nextFlags.appearance);
+    if (nextFlags) applyTheme(nextFlags.palette, nextFlags.appearance, nextFlags.systemScheme);
     setSnap(next);
     return next;
   }

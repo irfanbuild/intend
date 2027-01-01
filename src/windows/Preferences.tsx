@@ -29,11 +29,13 @@ export function Preferences() {
   const editingHeight = useRef(false);
   const editingWidth = useRef(false);
   const savedStrip = useRef({ height: STRIP_HEIGHT_REGULAR, maxWidth: STRIP_MIN_WIDTH });
+  const appearanceRef = useRef("system");
 
   async function load() {
     try {
       const next = await api.flags();
-      applyTheme(next.palette, next.appearance);
+      appearanceRef.current = normalizeAppearance(next.appearance);
+      applyTheme(next.palette, next.appearance, next.systemScheme);
       setFlags(next);
       savedStrip.current = {
         height: clampStripHeight(next.stripHeight),
@@ -181,6 +183,7 @@ export function Preferences() {
               value={id}
               checked={appearance === id}
               onChange={() => {
+                appearanceRef.current = id;
                 applyTheme(palette, id);
                 void api.setAppearance(id).then(load).catch(() => undefined);
               }}
@@ -200,7 +203,7 @@ export function Preferences() {
               value={item.id}
               checked={palette === item.id}
               onChange={() => {
-                applyTheme(item.id, appearance);
+                applyTheme(item.id, appearanceRef.current);
                 void api.setPalette(item.id).then(load).catch(() => undefined);
               }}
             />

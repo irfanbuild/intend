@@ -238,7 +238,12 @@ pub fn flush_ack(window: WebviewWindow, state: State<AppState>) -> Result<()> {
 
 #[tauri::command]
 pub fn get_flags(state: State<AppState>) -> Flags {
-    state.flags.lock().expect("flags").clone()
+    ui_flags(state.flags.lock().expect("flags").clone())
+}
+
+fn ui_flags(mut flags: Flags) -> Flags {
+    flags.system_scheme = crate::scheme::ui_scheme();
+    flags
 }
 
 #[tauri::command(async)]
@@ -284,7 +289,7 @@ pub fn set_strip_size(
         flags.strip_height = clamp_strip_height(height);
         flags.strip_max_width = clamp_strip_max_width(max_width);
         state.flag_store.save(&flags)?;
-        flags.clone()
+        ui_flags(flags.clone())
     };
     emit_changed(&app);
     crate::desktop::apply_companion_strip_size(&app)?;
@@ -329,7 +334,7 @@ pub fn set_palette(app: AppHandle, state: State<AppState>, palette: String) -> R
         let mut flags = state.flags.lock().expect("flags");
         flags.palette = normalize_palette(&palette);
         state.flag_store.save(&flags)?;
-        flags.clone()
+        ui_flags(flags.clone())
     };
     emit_changed(&app);
     crate::desktop::apply_opaque_paper(&app);
@@ -342,7 +347,7 @@ pub fn set_appearance(app: AppHandle, state: State<AppState>, appearance: String
         let mut flags = state.flags.lock().expect("flags");
         flags.appearance = normalize_appearance(&appearance);
         state.flag_store.save(&flags)?;
-        flags.clone()
+        ui_flags(flags.clone())
     };
     emit_changed(&app);
     crate::desktop::apply_opaque_paper(&app);
@@ -355,7 +360,7 @@ pub fn set_masked(app: AppHandle, state: State<AppState>, masked: bool) -> Resul
         let mut flags = state.flags.lock().expect("flags");
         flags.masked = masked;
         state.flag_store.save(&flags)?;
-        flags.clone()
+        ui_flags(flags.clone())
     };
     emit_changed(&app);
     crate::desktop::sync_windows(&app)?;
@@ -368,7 +373,7 @@ pub fn set_keep_above(app: AppHandle, state: State<AppState>, keep_above: bool) 
         let mut flags = state.flags.lock().expect("flags");
         flags.keep_above = keep_above;
         state.flag_store.save(&flags)?;
-        flags.clone()
+        ui_flags(flags.clone())
     };
     emit_changed(&app);
     crate::desktop::apply_keep_above(&app)?;
@@ -386,7 +391,7 @@ pub fn set_launch_at_login(
         let mut flags = state.flags.lock().expect("flags");
         flags.launch_at_login = launch_at_login;
         state.flag_store.save(&flags)?;
-        flags.clone()
+        ui_flags(flags.clone())
     };
     emit_changed(&app);
     Ok(flags)

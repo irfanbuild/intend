@@ -147,7 +147,7 @@ export function Day() {
       api.snapshot(requested),
       api.flags().catch(() => null),
     ]);
-    if (nextFlags) applyTheme(nextFlags.palette, nextFlags.appearance);
+    if (nextFlags) applyTheme(nextFlags.palette, nextFlags.appearance, nextFlags.systemScheme);
     const followed = followToday(selectedRef.current, todayRef.current, next.today);
     todayRef.current = next.today;
     const target = day ?? followed ?? requested;

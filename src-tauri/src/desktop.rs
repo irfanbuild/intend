@@ -120,6 +120,7 @@ pub fn build_windows(app: &AppHandle) -> Result<()> {
         let companion = apply_rounded_card_chrome(
             app,
             WebviewWindowBuilder::new(app, "companion", WebviewUrl::App("companion.html".into()))
+                .initialization_script(boot_script(app))
                 .title("Intend")
                 .inner_size(start_width, start_height)
                 .min_inner_size(COMPANION_MIN_WIDTH, STRIP_HEIGHT_MIN)
@@ -140,6 +141,7 @@ pub fn build_windows(app: &AppHandle) -> Result<()> {
         let capture = apply_rounded_card_chrome(
             app,
             WebviewWindowBuilder::new(app, "capture", WebviewUrl::App("capture.html".into()))
+                .initialization_script(boot_script(app))
                 .title("Intend")
                 .inner_size(636.0, 238.0)
                 .min_inner_size(480.0, 220.0)
@@ -204,6 +206,7 @@ fn build_day_window(app: &AppHandle) -> Result<WebviewWindow> {
     let day = apply_rounded_card_chrome(
         app,
         WebviewWindowBuilder::new(app, "day", WebviewUrl::App("day.html".into()))
+            .initialization_script(boot_script(app))
             .title("Intend")
             .inner_size(888.0, 750.0)
             .min_inner_size(640.0, 520.0)
@@ -258,6 +261,7 @@ fn build_preferences_window(app: &AppHandle) -> Result<WebviewWindow> {
             "preferences",
             WebviewUrl::App("preferences.html".into()),
         )
+        .initialization_script(boot_script(app))
         .title("Intend")
         .inner_size(560.0, 760.0)
         .min_inner_size(480.0, 520.0)
@@ -1395,14 +1399,31 @@ pub fn paper_color_for(
 }
 
 fn prefers_dark_theme(app: &AppHandle) -> bool {
-    for label in ["preferences", "day", "companion", "capture"] {
-        if let Some(window) = app.get_webview_window(label) {
-            if let Ok(theme) = window.theme() {
-                return theme == tauri::Theme::Dark;
+    #[cfg(target_os = "linux")]
+    {
+        let _ = app;
+        crate::scheme::prefers_dark()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        for label in ["preferences", "day", "companion", "capture"] {
+            if let Some(window) = app.get_webview_window(label) {
+                if let Ok(theme) = window.theme() {
+                    return theme == tauri::Theme::Dark;
+                }
             }
         }
+        false
     }
-    false
+}
+
+fn boot_script(app: &AppHandle) -> String {
+    let flags = app.state::<AppState>().flags.lock().expect("flags").clone();
+    let scheme = crate::scheme::ui_scheme();
+    format!(
+        "window.__intendBoot={{palette:{:?},appearance:{:?},systemScheme:{:?}}};",
+        flags.palette, flags.appearance, scheme
+    )
 }
 
 fn paper_color_for_active_palette(app: &AppHandle) -> tauri::window::Color {

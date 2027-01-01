@@ -8,6 +8,7 @@ mod flags;
 mod measure;
 mod mirror;
 mod privacy;
+mod scheme;
 mod session;
 mod shortcut;
 mod store;
@@ -127,6 +128,7 @@ pub fn run() {
                 startup_id_on_start.as_deref(),
             )?;
             desktop::start_day_watch(app.handle().clone());
+            scheme::start_watch(app.handle().clone());
             #[cfg(not(target_os = "linux"))]
             {
                 let _ = shortcut::register_native(app.handle());

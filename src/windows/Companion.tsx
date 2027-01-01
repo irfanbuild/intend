@@ -41,7 +41,7 @@ export function Companion() {
     try {
       // Read both before rendering so a masked strip never shows the sentence, even for a frame.
       const [nextSnap, nextFlags] = await Promise.all([api.snapshot(), api.flags()]);
-      applyTheme(nextFlags.palette, nextFlags.appearance);
+      applyTheme(nextFlags.palette, nextFlags.appearance, nextFlags.systemScheme);
       setFlags(nextFlags);
       setSnap(nextSnap);
     } catch {

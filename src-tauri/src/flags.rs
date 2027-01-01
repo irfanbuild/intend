@@ -25,6 +25,9 @@ pub struct Flags {
     pub palette: String,
     #[serde(default = "default_appearance")]
     pub appearance: String,
+    /// Resolved OS scheme for System appearance. Not persisted.
+    #[serde(default)]
+    pub system_scheme: String,
     #[serde(default)]
     pub masked: bool,
     #[serde(default = "default_keep_above")]
@@ -68,6 +71,7 @@ impl Default for Flags {
             skipped_day: None,
             palette: default_palette(),
             appearance: default_appearance(),
+            system_scheme: String::new(),
             masked: false,
             keep_above: true,
             launch_at_login: false,
@@ -194,7 +198,11 @@ impl FlagStore {
         let tmp = self.path.with_extension("json.tmp");
         {
             let mut file = File::create(&tmp)?;
-            file.write_all(&serde_json::to_vec_pretty(flags)?)?;
+            let mut value = serde_json::to_value(flags)?;
+            if let Some(object) = value.as_object_mut() {
+                object.remove("systemScheme");
+            }
+            file.write_all(&serde_json::to_vec_pretty(&value)?)?;
             file.sync_all()?;
         }
         crate::privacy::restrict_file(&tmp)?;
@@ -294,6 +302,7 @@ mod tests {
         let raw = fs::read_to_string(dir.path().join("flags.json")).unwrap();
         assert!(!raw.contains("Look up"));
         assert!(!raw.contains("thought"));
+        assert!(!raw.contains("systemScheme"));
     }
 
     #[test]
