@@ -163,6 +163,7 @@ pub fn run() {
             commands::hide_preferences,
             commands::get_desktop_status,
             commands::set_palette,
+            commands::set_appearance,
             commands::set_masked,
             commands::set_keep_above,
             commands::set_launch_at_login,
@@ -236,9 +237,11 @@ mod acl_tests {
             .any(|perm| perm == "core:window:allow-start-resize-dragging"));
         assert!(day.iter().any(|perm| perm == "allow-open-preferences"));
         assert!(!day.iter().any(|perm| perm == "allow-set-palette"));
+        assert!(!day.iter().any(|perm| perm == "allow-set-appearance"));
 
         let prefs = permissions("preferences");
         assert!(prefs.iter().any(|perm| perm == "allow-set-palette"));
+        assert!(prefs.iter().any(|perm| perm == "allow-set-appearance"));
         assert!(prefs.iter().any(|perm| perm == "allow-set-masked"));
         assert!(prefs.iter().any(|perm| perm == "allow-set-strip-size"));
         assert!(prefs.iter().any(|perm| perm == "allow-hide-companion"));

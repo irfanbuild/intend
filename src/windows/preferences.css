@@ -58,7 +58,7 @@ body { background: transparent; }
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: white;
+  background: var(--switch-knob);
 }
 .prefs-row input[type="checkbox"]:checked {
   background: var(--action);

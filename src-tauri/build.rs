@@ -30,6 +30,7 @@ fn main() {
             "hide_preferences",
             "get_desktop_status",
             "set_palette",
+            "set_appearance",
             "set_masked",
             "set_keep_above",
             "set_launch_at_login",

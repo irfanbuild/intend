@@ -10,6 +10,7 @@
     "allow-get-flags",
     "allow-get-desktop-status",
     "allow-set-palette",
+    "allow-set-appearance",
     "allow-set-masked",
     "allow-set-strip-size",
     "allow-set-keep-above",

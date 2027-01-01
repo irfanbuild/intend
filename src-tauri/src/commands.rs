@@ -1,7 +1,8 @@
 use crate::clock;
 use crate::error::{IntendError, Result};
 use crate::flags::{
-    clamp_strip_height, clamp_strip_max_width, normalize_palette, DesktopStatus, Flags,
+    clamp_strip_height, clamp_strip_max_width, normalize_appearance, normalize_palette,
+    DesktopStatus, Flags,
 };
 use crate::store::{DayView, Draft, Snapshot, Thought};
 use crate::AppState;
@@ -327,6 +328,19 @@ pub fn set_palette(app: AppHandle, state: State<AppState>, palette: String) -> R
     let flags = {
         let mut flags = state.flags.lock().expect("flags");
         flags.palette = normalize_palette(&palette);
+        state.flag_store.save(&flags)?;
+        flags.clone()
+    };
+    emit_changed(&app);
+    crate::desktop::apply_opaque_paper(&app);
+    Ok(flags)
+}
+
+#[tauri::command]
+pub fn set_appearance(app: AppHandle, state: State<AppState>, appearance: String) -> Result<Flags> {
+    let flags = {
+        let mut flags = state.flags.lock().expect("flags");
+        flags.appearance = normalize_appearance(&appearance);
         state.flag_store.save(&flags)?;
         flags.clone()
     };

@@ -11,6 +11,8 @@
   --soft: #e8eff5;
   --shadow: 0 18px 50px rgba(38, 57, 75, 0.16);
   --switch-off: #bccbd7;
+  --switch-knob: #ffffff;
+  --danger: #9a4844;
   --sans: "Segoe UI", "Ubuntu", "Cantarell", "Noto Sans", sans-serif;
   --serif: "Liberation Serif", "Nimbus Roman", "Times New Roman", serif;
   color-scheme: light;
@@ -89,7 +91,7 @@ button {
 .hairline { border: 0; border-top: 1px solid var(--hairline); margin: 0; }
 
 .save-error {
-  color: #9a4844;
+  color: var(--danger);
   font-size: 14px;
   margin: 8px 0 0;
 }
@@ -232,4 +234,5 @@ button {
   padding-top: 8px;
 }
 
-html[data-palette="original"] { color-scheme: light; }
+html[data-appearance="light"] { color-scheme: light; }
+html[data-appearance="dark"] { color-scheme: dark; }

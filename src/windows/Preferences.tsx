@@ -13,7 +13,7 @@ import {
   STRIP_MIN_WIDTH,
   stripHeightPreset,
 } from "../lib/strip";
-import { PALETTES, applyPalette, normalizePalette } from "../lib/theme";
+import { APPEARANCES, PALETTES, applyTheme, normalizeAppearance, normalizePalette } from "../lib/theme";
 import { Mark } from "../Mark";
 import { ResizeHandles, startHeaderDrag } from "./Chrome";
 import "./preferences.css";
@@ -33,7 +33,7 @@ export function Preferences() {
   async function load() {
     try {
       const next = await api.flags();
-      applyPalette(next.palette);
+      applyTheme(next.palette, next.appearance);
       setFlags(next);
       savedStrip.current = {
         height: clampStripHeight(next.stripHeight),
@@ -95,6 +95,7 @@ export function Preferences() {
   }
 
   const palette = normalizePalette(flags.palette);
+  const appearance = normalizeAppearance(flags.appearance);
   const bound = status.shortcutBound;
   const nativeShortcut = status.shortcutSetup === "native";
 
@@ -171,6 +172,25 @@ export function Preferences() {
 
       <hr className="hairline" />
       <fieldset className="prefs-palette">
+        <legend>{copy.appearance}</legend>
+        {APPEARANCES.map((id) => (
+          <label key={id} className="prefs-choice">
+            <input
+              type="radio"
+              name="appearance"
+              value={id}
+              checked={appearance === id}
+              onChange={() => {
+                applyTheme(palette, id);
+                void api.setAppearance(id).then(load).catch(() => undefined);
+              }}
+            />
+            {id === "system" ? copy.appearanceSystem : id === "light" ? copy.appearanceLight : copy.appearanceDark}
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className="prefs-palette">
         <legend>{copy.palette}</legend>
         {PALETTES.map((item) => (
           <label key={item.id} className="prefs-choice">
@@ -180,7 +200,7 @@ export function Preferences() {
               value={item.id}
               checked={palette === item.id}
               onChange={() => {
-                applyPalette(item.id);
+                applyTheme(item.id, appearance);
                 void api.setPalette(item.id).then(load).catch(() => undefined);
               }}
             />

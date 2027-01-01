@@ -22,7 +22,7 @@ import {
   stripWidthForMeasuredText,
   stripWindowHeight,
 } from "../lib/strip";
-import { applyPalette } from "../lib/theme";
+import { applyTheme } from "../lib/theme";
 import { Mark } from "../Mark";
 import "./companion.css";
 
@@ -41,7 +41,7 @@ export function Companion() {
     try {
       // Read both before rendering so a masked strip never shows the sentence, even for a frame.
       const [nextSnap, nextFlags] = await Promise.all([api.snapshot(), api.flags()]);
-      applyPalette(nextFlags.palette);
+      applyTheme(nextFlags.palette, nextFlags.appearance);
       setFlags(nextFlags);
       setSnap(nextSnap);
     } catch {

@@ -1374,23 +1374,40 @@ fn apply_rounded_card_chrome<'a>(
     }
 }
 
-pub fn paper_color_for_palette(palette: &str) -> tauri::window::Color {
-    match crate::flags::normalize_palette(palette).as_str() {
-        crate::flags::PALETTE_ORIGINAL => tauri::window::Color(255, 254, 250, 255),
-        crate::flags::PALETTE_MIST => tauri::window::Color(253, 253, 254, 255),
+pub fn paper_color_for(
+    palette: &str,
+    appearance: &str,
+    prefers_dark: bool,
+) -> tauri::window::Color {
+    let dark = match crate::flags::normalize_appearance(appearance).as_str() {
+        crate::flags::APPEARANCE_DARK => true,
+        crate::flags::APPEARANCE_LIGHT => false,
+        _ => prefers_dark,
+    };
+    match (crate::flags::normalize_palette(palette).as_str(), dark) {
+        (crate::flags::PALETTE_ORIGINAL, true) => tauri::window::Color(26, 36, 32, 255),
+        (crate::flags::PALETTE_MIST, true) => tauri::window::Color(30, 33, 38, 255),
+        (_, true) => tauri::window::Color(27, 37, 51, 255),
+        (crate::flags::PALETTE_ORIGINAL, false) => tauri::window::Color(255, 254, 250, 255),
+        (crate::flags::PALETTE_MIST, false) => tauri::window::Color(253, 253, 254, 255),
         _ => tauri::window::Color(252, 253, 255, 255),
     }
 }
 
+fn prefers_dark_theme(app: &AppHandle) -> bool {
+    for label in ["preferences", "day", "companion", "capture"] {
+        if let Some(window) = app.get_webview_window(label) {
+            if let Ok(theme) = window.theme() {
+                return theme == tauri::Theme::Dark;
+            }
+        }
+    }
+    false
+}
+
 fn paper_color_for_active_palette(app: &AppHandle) -> tauri::window::Color {
-    let palette = app
-        .state::<AppState>()
-        .flags
-        .lock()
-        .expect("flags")
-        .palette
-        .clone();
-    paper_color_for_palette(&palette)
+    let flags = app.state::<AppState>().flags.lock().expect("flags").clone();
+    paper_color_for(&flags.palette, &flags.appearance, prefers_dark_theme(app))
 }
 
 pub fn apply_opaque_paper(app: &AppHandle) {
@@ -1780,16 +1797,36 @@ mod tests {
     #[test]
     fn opaque_paper_follows_the_active_palette() {
         assert_eq!(
-            paper_color_for_palette("blue"),
+            paper_color_for("blue", "light", false),
             tauri::window::Color(252, 253, 255, 255)
         );
         assert_eq!(
-            paper_color_for_palette("mist"),
+            paper_color_for("mist", "light", false),
             tauri::window::Color(253, 253, 254, 255)
         );
         assert_eq!(
-            paper_color_for_palette("original"),
+            paper_color_for("original", "light", false),
             tauri::window::Color(255, 254, 250, 255)
+        );
+        assert_eq!(
+            paper_color_for("blue", "dark", false),
+            tauri::window::Color(27, 37, 51, 255)
+        );
+        assert_eq!(
+            paper_color_for("mist", "dark", false),
+            tauri::window::Color(30, 33, 38, 255)
+        );
+        assert_eq!(
+            paper_color_for("original", "dark", false),
+            tauri::window::Color(26, 36, 32, 255)
+        );
+        assert_eq!(
+            paper_color_for("blue", "system", true),
+            tauri::window::Color(27, 37, 51, 255)
+        );
+        assert_eq!(
+            paper_color_for("blue", "light", true),
+            tauri::window::Color(252, 253, 255, 255)
         );
     }
 

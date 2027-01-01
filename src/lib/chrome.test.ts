@@ -46,6 +46,6 @@ describe("rounded window styles", () => {
     const css = read("src/windows/chrome.css");
     expect(css).toMatch(/border-radius:\s*18px/);
     expect(css).toMatch(/background:\s*transparent/);
-    expect(css).toMatch(/box-shadow:\s*0 4px 14px rgba\(38, 57, 75, 0\.12\)/);
+    expect(css).toMatch(/box-shadow:\s*0 4px 14px color-mix\(in srgb, var\(--ink\) 12%, transparent\)/);
   });
 });
