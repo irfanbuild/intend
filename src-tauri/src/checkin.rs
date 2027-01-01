@@ -182,7 +182,10 @@ impl CheckinRuntime {
     }
 
     fn answered(&self) -> bool {
-        self.inner.lock().unwrap_or_else(|e| e.into_inner()).answered
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .answered
     }
 }
 
@@ -427,9 +430,7 @@ fn wait_for_shown(app: &AppHandle) -> bool {
 }
 
 fn wait_for_answer_or_finish(app: &AppHandle) {
-    let answered_or_done = wait_until(app, ASK_TIMEOUT, |inner| {
-        inner.answered || inner.finished
-    });
+    let answered_or_done = wait_until(app, ASK_TIMEOUT, |inner| inner.answered || inner.finished);
     let state = app.state::<AppState>();
     if state.checkin.answered() {
         // The ask timeout is done. The drift-note phase is the UI's 20 s idle timer.
@@ -545,8 +546,12 @@ fn refresh_due(app: &AppHandle) {
     if inner.showing {
         return;
     }
-    if due_blocked(inner.due_ms, now, allowed, inner.due_ms.is_some_and(|due| is_late(now, due)))
-    {
+    if due_blocked(
+        inner.due_ms,
+        now,
+        allowed,
+        inner.due_ms.is_some_and(|due| is_late(now, due)),
+    ) {
         inner.due_ms = Some(next_due_from(now, interval));
     }
 }

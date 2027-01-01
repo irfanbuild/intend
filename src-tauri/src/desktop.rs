@@ -451,7 +451,9 @@ pub fn sync_windows(app: &AppHandle) -> Result<()> {
         hide_companion(app)?;
     }
     apply_keep_above(app)?;
-    state.checkin.set_content_ready(snapshot.strip_intention.is_some() && !snapshot.day_closed);
+    state
+        .checkin
+        .set_content_ready(snapshot.strip_intention.is_some() && !snapshot.day_closed);
     crate::checkin::wake(app);
     Ok(())
 }

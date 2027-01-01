@@ -364,7 +364,8 @@ mod tests {
         let mirror = Mirror::new(blocker.clone());
         let a = "2026-12-28".to_string();
         let b = "2026-12-29".to_string();
-        let load = |_: &str| -> Result<DayData, ()> { Ok((None, vec![thought("09:18", "hi")], vec![])) };
+        let load =
+            |_: &str| -> Result<DayData, ()> { Ok((None, vec![thought("09:18", "hi")], vec![])) };
         mirror.sync(std::slice::from_ref(&a), load);
         assert!(mirror.pending.lock().unwrap().contains(&a));
         fs::remove_file(&blocker).unwrap();

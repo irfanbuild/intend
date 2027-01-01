@@ -456,9 +456,7 @@ pub fn attach_check_in_note(
     id: String,
     note: Option<String>,
 ) -> Result<CheckIn> {
-    let check_in = state
-        .store
-        .attach_check_in_note(&id, note.as_deref())?;
+    let check_in = state.store.attach_check_in_note(&id, note.as_deref())?;
     emit_changed_on_main(&app);
     Ok(check_in)
 }
@@ -484,11 +482,7 @@ pub fn set_check_in(app: AppHandle, state: State<AppState>, check_in: bool) -> R
 }
 
 #[tauri::command]
-pub fn set_check_in_every(
-    app: AppHandle,
-    state: State<AppState>,
-    every: u32,
-) -> Result<Flags> {
+pub fn set_check_in_every(app: AppHandle, state: State<AppState>, every: u32) -> Result<Flags> {
     let flags = {
         let mut flags = state.flags.lock().expect("flags");
         flags.check_in_every = crate::flags::normalize_check_in_every(every);

@@ -912,7 +912,9 @@ impl WriterState {
         let existing = load_check_in(&tx, id)?
             .ok_or_else(|| IntendError::Message("Unknown check-in.".into()))?;
         if existing.answer != "drifted" {
-            return Err(IntendError::Message("Only a drifted check-in keeps a note.".into()));
+            return Err(IntendError::Message(
+                "Only a drifted check-in keeps a note.".into(),
+            ));
         }
         if let Some(text) = value.as_deref() {
             tx.execute(
@@ -963,7 +965,10 @@ fn migrate(conn: &mut Connection, path: &Path, existed: bool) -> Result<()> {
         std::fs::copy(path, &backup)?;
         crate::privacy::restrict_file(&backup)?;
         // Windows needs write access for FlushFileBuffers.
-        std::fs::OpenOptions::new().write(true).open(&backup)?.sync_all()?;
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(&backup)?
+            .sync_all()?;
     }
     if version == 0 {
         let sql = schema_without_leading_pragmas(SCHEMA_V1);
@@ -2119,9 +2124,7 @@ mod tests {
         assert!(store
             .record_check_in("bad-1", &today, 1, 0, "maybe")
             .is_err());
-        assert!(store
-            .attach_check_in_note(&held.id, Some("Nope"))
-            .is_err());
+        assert!(store.attach_check_in_note(&held.id, Some("Nope")).is_err());
         assert!(store
             .attach_check_in_note(&drifted.id, Some("one\ntwo"))
             .is_err());

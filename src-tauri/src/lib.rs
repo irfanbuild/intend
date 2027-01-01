@@ -293,7 +293,9 @@ mod acl_tests {
         assert!(prefs.iter().any(|perm| perm == "allow-set-quiet-hours"));
         assert!(!prefs.iter().any(|perm| perm == "allow-check-in-shown"));
         assert!(!prefs.iter().any(|perm| perm == "allow-record-check-in"));
-        assert!(!prefs.iter().any(|perm| perm == "allow-attach-check-in-note"));
+        assert!(!prefs
+            .iter()
+            .any(|perm| perm == "allow-attach-check-in-note"));
         assert!(!prefs.iter().any(|perm| perm == "allow-finish-check-in"));
         assert!(prefs.iter().any(|perm| perm == "allow-hide-companion"));
         assert!(prefs.iter().any(|perm| perm == "allow-show-companion"));
