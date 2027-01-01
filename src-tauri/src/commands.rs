@@ -4,7 +4,7 @@ use crate::flags::{
     clamp_strip_height, clamp_strip_max_width, normalize_appearance, normalize_palette,
     DesktopStatus, Flags,
 };
-use crate::store::{DayView, Draft, Snapshot, Thought};
+use crate::store::{CheckIn, DayView, Draft, Snapshot, Thought};
 use crate::AppState;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 
@@ -113,6 +113,7 @@ pub fn set_intention(
             let _ = state.flag_store.save(&flags);
         }
         emit_changed_and_sync_windows(&app);
+        crate::checkin::wake(&app);
     } else {
         emit_changed_on_main(&app);
     }
@@ -140,6 +141,7 @@ pub fn close_day(
 ) -> Result<DayView> {
     let view = state.store.close_day(&day, reflection.as_deref())?;
     emit_changed_and_sync_windows(&app);
+    crate::checkin::wake(&app);
     Ok(view)
 }
 
@@ -180,6 +182,7 @@ pub fn skip_morning(app: AppHandle, state: State<AppState>) -> Result<()> {
     emit_changed(&app);
     crate::desktop::show_companion(&app)?;
     crate::desktop::hide_day(&app)?;
+    crate::checkin::wake(&app);
     Ok(())
 }
 
@@ -205,7 +208,9 @@ pub fn hide_companion(app: AppHandle, state: State<AppState>) -> Result<()> {
         flags.companion_hidden = true;
         state.flag_store.save(&flags)?;
     }
-    crate::desktop::hide_companion(&app)
+    crate::desktop::hide_companion(&app)?;
+    crate::checkin::wake(&app);
+    Ok(())
 }
 
 #[tauri::command]
@@ -215,7 +220,9 @@ pub fn show_companion(app: AppHandle, state: State<AppState>) -> Result<()> {
         flags.companion_hidden = false;
         state.flag_store.save(&flags)?;
     }
-    crate::desktop::sync_windows(&app)
+    crate::desktop::sync_windows(&app)?;
+    crate::checkin::wake(&app);
+    Ok(())
 }
 
 #[tauri::command]
@@ -270,7 +277,7 @@ pub fn set_capture_size(app: AppHandle, width: f64, height: f64) -> Result<()> {
 pub fn set_companion_size(app: AppHandle, width: f64, height: f64) -> Result<()> {
     if let Some(companion) = app.get_webview_window("companion") {
         let flags = app.state::<AppState>().flags.lock().expect("flags").clone();
-        let (_, expected_height) = crate::desktop::companion_size(&flags);
+        let (_, expected_height) = crate::desktop::companion_window_size(&app, &flags);
         let _ = height;
         crate::desktop::resize_companion_keeping_left(&app, &companion, width, expected_height)?;
     }
@@ -364,6 +371,7 @@ pub fn set_masked(app: AppHandle, state: State<AppState>, masked: bool) -> Resul
     };
     emit_changed(&app);
     crate::desktop::sync_windows(&app)?;
+    crate::checkin::wake(&app);
     Ok(flags)
 }
 
@@ -394,6 +402,86 @@ pub fn set_launch_at_login(
         ui_flags(flags.clone())
     };
     emit_changed(&app);
+    Ok(flags)
+}
+
+#[tauri::command(async)]
+pub fn record_check_in(app: AppHandle, state: State<AppState>, answer: String) -> Result<CheckIn> {
+    let check_in = state.store.record_check_in(&answer)?;
+    state.checkin.mark_answered();
+    emit_changed_on_main(&app);
+    Ok(check_in)
+}
+
+#[tauri::command(async)]
+pub fn attach_check_in_note(
+    app: AppHandle,
+    state: State<AppState>,
+    id: String,
+    note: Option<String>,
+) -> Result<CheckIn> {
+    let check_in = state
+        .store
+        .attach_check_in_note(&id, note.as_deref())?;
+    emit_changed_on_main(&app);
+    Ok(check_in)
+}
+
+#[tauri::command]
+pub fn finish_check_in(app: AppHandle, state: State<AppState>) -> Result<()> {
+    state.checkin.finish();
+    crate::desktop::apply_companion_strip_size(&app)?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_check_in(app: AppHandle, state: State<AppState>, check_in: bool) -> Result<Flags> {
+    let flags = {
+        let mut flags = state.flags.lock().expect("flags");
+        flags.check_in = check_in;
+        state.flag_store.save(&flags)?;
+        ui_flags(flags.clone())
+    };
+    emit_changed(&app);
+    crate::checkin::wake(&app);
+    Ok(flags)
+}
+
+#[tauri::command]
+pub fn set_check_in_every(
+    app: AppHandle,
+    state: State<AppState>,
+    every: u32,
+) -> Result<Flags> {
+    let flags = {
+        let mut flags = state.flags.lock().expect("flags");
+        flags.check_in_every = crate::flags::normalize_check_in_every(every);
+        state.flag_store.save(&flags)?;
+        ui_flags(flags.clone())
+    };
+    emit_changed(&app);
+    state
+        .checkin
+        .reschedule_from_now(crate::checkin::interval_ms(&flags));
+    Ok(flags)
+}
+
+#[tauri::command]
+pub fn set_quiet_hours(
+    app: AppHandle,
+    state: State<AppState>,
+    start: String,
+    end: String,
+) -> Result<Flags> {
+    let flags = {
+        let mut flags = state.flags.lock().expect("flags");
+        flags.quiet_start = crate::flags::normalize_hhmm(&start, crate::flags::QUIET_START_DEFAULT);
+        flags.quiet_end = crate::flags::normalize_hhmm(&end, crate::flags::QUIET_END_DEFAULT);
+        state.flag_store.save(&flags)?;
+        ui_flags(flags.clone())
+    };
+    emit_changed(&app);
+    crate::checkin::wake(&app);
     Ok(flags)
 }
 

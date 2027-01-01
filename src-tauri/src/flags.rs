@@ -50,6 +50,14 @@ pub struct Flags {
     /// Missing on flags saved before Strip size: keep today's 560 px cap.
     #[serde(default = "legacy_strip_max_width")]
     pub strip_max_width: f64,
+    #[serde(default = "default_check_in")]
+    pub check_in: bool,
+    #[serde(default = "default_check_in_every")]
+    pub check_in_every: u32,
+    #[serde(default = "default_quiet_start")]
+    pub quiet_start: String,
+    #[serde(default = "default_quiet_end")]
+    pub quiet_end: String,
 }
 
 pub const STRIP_HEIGHT_MIN: f64 = 28.0;
@@ -62,6 +70,11 @@ pub const STRIP_MAX_WIDTH_DEFAULT: f64 = 560.0;
 pub const STRIP_HINT_EXTRA: f64 = 48.0;
 pub const STRIP_DESIGN_HEIGHT: f64 = 60.0;
 pub const STRIP_MASKED_WIDTH: f64 = 202.0;
+pub const CHECK_IN_EVERY_DEFAULT: u32 = 90;
+pub const CHECK_IN_EVERY_OPTIONS: [u32; 4] = [45, 60, 90, 120];
+pub const QUIET_START_DEFAULT: &str = "19:00";
+pub const QUIET_END_DEFAULT: &str = "09:00";
+pub const CHECKIN_EXTRA: f64 = 128.0;
 
 impl Default for Flags {
     fn default() -> Self {
@@ -81,6 +94,10 @@ impl Default for Flags {
             settings_gen: 1,
             strip_height: STRIP_HEIGHT_REGULAR,
             strip_max_width: STRIP_MAX_WIDTH_DEFAULT,
+            check_in: true,
+            check_in_every: CHECK_IN_EVERY_DEFAULT,
+            quiet_start: default_quiet_start(),
+            quiet_end: default_quiet_end(),
         }
     }
 }
@@ -103,6 +120,51 @@ fn legacy_strip_height() -> f64 {
 
 fn legacy_strip_max_width() -> f64 {
     STRIP_MAX_WIDTH_DEFAULT
+}
+
+fn default_check_in() -> bool {
+    true
+}
+
+fn default_check_in_every() -> u32 {
+    CHECK_IN_EVERY_DEFAULT
+}
+
+fn default_quiet_start() -> String {
+    QUIET_START_DEFAULT.to_string()
+}
+
+fn default_quiet_end() -> String {
+    QUIET_END_DEFAULT.to_string()
+}
+
+pub fn normalize_check_in_every(value: u32) -> u32 {
+    if CHECK_IN_EVERY_OPTIONS.contains(&value) {
+        value
+    } else {
+        CHECK_IN_EVERY_DEFAULT
+    }
+}
+
+pub fn normalize_hhmm(value: &str, fallback: &str) -> String {
+    match parse_hhmm(value) {
+        Some(minutes) => format!("{:02}:{:02}", minutes / 60, minutes % 60),
+        None => fallback.to_string(),
+    }
+}
+
+pub fn parse_hhmm(value: &str) -> Option<u32> {
+    let value = if value.len() >= 5 { &value[..5] } else { value };
+    let bytes = value.as_bytes();
+    if bytes.len() != 5 || bytes[2] != b':' {
+        return None;
+    }
+    let hour: u32 = value[0..2].parse().ok()?;
+    let minute: u32 = value[3..5].parse().ok()?;
+    if hour > 23 || minute > 59 {
+        return None;
+    }
+    Some(hour * 60 + minute)
 }
 
 pub fn clamp_strip_height(value: f64) -> f64 {
@@ -153,6 +215,9 @@ impl Flags {
         }
         self.strip_height = clamp_strip_height(self.strip_height);
         self.strip_max_width = clamp_strip_max_width(self.strip_max_width);
+        self.check_in_every = normalize_check_in_every(self.check_in_every);
+        self.quiet_start = normalize_hhmm(&self.quiet_start, QUIET_START_DEFAULT);
+        self.quiet_end = normalize_hhmm(&self.quiet_end, QUIET_END_DEFAULT);
         self
     }
 }
@@ -226,6 +291,27 @@ mod tests {
         assert!(flags.keep_above);
         assert_eq!(flags.strip_height, STRIP_HEIGHT_REGULAR);
         assert_eq!(flags.strip_max_width, STRIP_MAX_WIDTH_DEFAULT);
+        assert!(flags.check_in);
+        assert_eq!(flags.check_in_every, CHECK_IN_EVERY_DEFAULT);
+        assert_eq!(flags.quiet_start, QUIET_START_DEFAULT);
+        assert_eq!(flags.quiet_end, QUIET_END_DEFAULT);
+    }
+
+    #[test]
+    fn old_flags_turn_check_in_on_with_default_quiet_hours() {
+        let flags: Flags = serde_json::from_str(r#"{"hintShown":true}"#).unwrap();
+        let flags = flags.sanitized();
+        assert!(flags.check_in);
+        assert_eq!(flags.check_in_every, 90);
+        assert_eq!(flags.quiet_start, "19:00");
+        assert_eq!(flags.quiet_end, "09:00");
+        let odd: Flags =
+            serde_json::from_str(r#"{"checkInEvery":15,"quietStart":"25:00","quietEnd":"9:00"}"#)
+                .unwrap();
+        let odd = odd.sanitized();
+        assert_eq!(odd.check_in_every, 90);
+        assert_eq!(odd.quiet_start, "19:00");
+        assert_eq!(odd.quiet_end, "09:00");
     }
 
     #[test]
