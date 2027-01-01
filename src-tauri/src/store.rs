@@ -11,7 +11,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use uuid::Uuid;
 
-const SCHEMA_V1: &str = include_str!("../../docs/schema.sql");
+const SCHEMA_V1: &str = include_str!("../../docs/schema-v1.sql");
+const SCHEMA_V2: &str = include_str!("../../docs/schema-v2.sql");
+const SCHEMA_VERSION: i64 = 2;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -34,6 +36,18 @@ pub struct Draft {
     pub offset_minutes: i32,
     pub body: String,
     pub updated_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CheckIn {
+    pub id: String,
+    pub local_day: String,
+    pub at_ms: i64,
+    pub offset_minutes: i32,
+    pub answer: String,
+    pub note: Option<String>,
+    pub clock: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -246,6 +260,25 @@ impl Store {
         self.submit("delete_day", move |state| state.delete_day(&local_day))
     }
 
+    pub fn record_check_in(&self, answer: &str) -> Result<CheckIn> {
+        let answer = answer.to_string();
+        self.submit("record_check_in", move |state| state.record_check_in(&answer))
+    }
+
+    pub fn attach_check_in_note(&self, id: &str, note: Option<&str>) -> Result<CheckIn> {
+        let id = id.to_string();
+        let note = note.map(str::to_string);
+        self.submit("attach_check_in_note", move |state| {
+            state.attach_check_in_note(&id, note.as_deref())
+        })
+    }
+
+    #[cfg(test)]
+    pub fn check_ins_for(&self, local_day: &str) -> Result<Vec<CheckIn>> {
+        let conn = self.lock()?;
+        load_check_ins(&conn, local_day)
+    }
+
     pub fn flush_note(&self) -> Result<()> {
         self.inner.flush_note()
     }
@@ -339,7 +372,11 @@ impl StoreInner {
         if let Some(mirror) = mirror.as_ref() {
             mirror.sync(days, |day| -> Result<DayData> {
                 let conn = self.lock()?;
-                Ok((load_day(&conn, day)?, load_thoughts(&conn, day)?))
+                Ok((
+                    load_day(&conn, day)?,
+                    load_thoughts(&conn, day)?,
+                    load_check_ins(&conn, day)?,
+                ))
             });
         }
     }
@@ -815,6 +852,72 @@ impl WriterState {
         self.sync_mirror(&[local_day.to_string()]);
         Ok(())
     }
+
+    fn record_check_in(&self, answer: &str) -> Result<CheckIn> {
+        validate_answer(answer)?;
+        let local_day = clock::today();
+        let mut conn = self.lock()?;
+        let tx = conn.transaction()?;
+        let now = clock::now_ms();
+        let offset = clock::offset_minutes();
+        tx.execute(
+            "INSERT INTO days(local_day, updated_ms) VALUES (?1, ?2)
+             ON CONFLICT(local_day) DO UPDATE SET updated_ms = excluded.updated_ms",
+            params![local_day, now],
+        )?;
+        let id = Uuid::new_v4().to_string();
+        tx.execute(
+            "INSERT INTO check_ins(id, local_day, at_ms, offset_minutes, answer, note)
+             VALUES (?1, ?2, ?3, ?4, ?5, NULL)",
+            params![id, local_day, now, offset, answer],
+        )?;
+        tx.commit()?;
+        drop(conn);
+        self.sync_mirror(std::slice::from_ref(&local_day));
+        Ok(CheckIn {
+            clock: clock::format_clock(&local_day, now, offset),
+            id,
+            local_day,
+            at_ms: now,
+            offset_minutes: offset,
+            answer: answer.to_string(),
+            note: None,
+        })
+    }
+
+    fn attach_check_in_note(&self, id: &str, note: Option<&str>) -> Result<CheckIn> {
+        let value = match note {
+            Some(text) => {
+                let trimmed = text.trim();
+                if trimmed.is_empty() {
+                    None
+                } else if trimmed.contains('\n') || trimmed.contains('\r') {
+                    return Err(IntendError::Message("Keep the note to one line.".into()));
+                } else {
+                    Some(trimmed.to_string())
+                }
+            }
+            None => None,
+        };
+        let mut conn = self.lock()?;
+        let tx = conn.transaction()?;
+        let existing = load_check_in(&tx, id)?
+            .ok_or_else(|| IntendError::Message("Unknown check-in.".into()))?;
+        if existing.answer != "drifted" {
+            return Err(IntendError::Message("Only a drifted check-in keeps a note.".into()));
+        }
+        if let Some(text) = value.as_deref() {
+            tx.execute(
+                "UPDATE check_ins SET note = ?1 WHERE id = ?2",
+                params![text, id],
+            )?;
+        }
+        tx.commit()?;
+        drop(conn);
+        self.sync_mirror(std::slice::from_ref(&existing.local_day));
+        let conn = self.lock()?;
+        load_check_in(&conn, id)?.ok_or_else(|| IntendError::Message("Unknown check-in.".into()))
+    }
 }
 
 fn collect_draft_ids<P: Params>(conn: &Connection, sql: &str, params: P) -> Result<Vec<String>> {
@@ -840,11 +943,11 @@ fn apply_pragmas(conn: &Connection) -> Result<()> {
 }
 
 fn migrate(conn: &mut Connection, path: &Path, existed: bool) -> Result<()> {
-    let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version > 1 {
+    let mut version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version > SCHEMA_VERSION {
         return Err(IntendError::NewerDatabase);
     }
-    if version == 1 {
+    if version == SCHEMA_VERSION {
         return Ok(());
     }
     if existed && path != Path::new(":memory:") {
@@ -852,11 +955,20 @@ fn migrate(conn: &mut Connection, path: &Path, existed: bool) -> Result<()> {
         std::fs::copy(path, &backup)?;
         crate::privacy::restrict_file(&backup)?;
     }
-    let sql = schema_without_leading_pragmas(SCHEMA_V1);
-    conn.execute_batch(&sql)?;
-    let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
-    if version != 1 {
-        return Err(IntendError::CorruptDatabase);
+    if version == 0 {
+        let sql = schema_without_leading_pragmas(SCHEMA_V1);
+        conn.execute_batch(&sql)?;
+        version = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        if version != 1 {
+            return Err(IntendError::CorruptDatabase);
+        }
+    }
+    if version == 1 {
+        conn.execute_batch(SCHEMA_V2)?;
+        version = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        if version != 2 {
+            return Err(IntendError::CorruptDatabase);
+        }
     }
     Ok(())
 }
@@ -887,6 +999,13 @@ fn validate_surface(surface: &str) -> Result<()> {
     match surface {
         "capture" | "intention" | "reflection" => Ok(()),
         _ => Err(IntendError::Message("Unknown editor.".into())),
+    }
+}
+
+fn validate_answer(answer: &str) -> Result<()> {
+    match answer {
+        "held" | "drifted" | "later" => Ok(()),
+        _ => Err(IntendError::Message("Unknown check-in answer.".into())),
     }
 }
 
@@ -932,6 +1051,54 @@ fn load_thoughts(conn: &Connection, local_day: &str) -> Result<Vec<Thought>> {
     Ok(thoughts)
 }
 
+fn load_check_ins(conn: &Connection, local_day: &str) -> Result<Vec<CheckIn>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, local_day, at_ms, offset_minutes, answer, note
+         FROM check_ins WHERE local_day = ?1 ORDER BY at_ms, id",
+    )?;
+    let rows = stmt.query_map(params![local_day], |row| {
+        let at_ms: i64 = row.get(2)?;
+        let offset_minutes: i32 = row.get(3)?;
+        Ok(CheckIn {
+            id: row.get(0)?,
+            local_day: row.get(1)?,
+            at_ms,
+            offset_minutes,
+            answer: row.get(4)?,
+            note: row.get(5)?,
+            clock: clock::format_clock(local_day, at_ms, offset_minutes),
+        })
+    })?;
+    let mut check_ins = Vec::new();
+    for row in rows {
+        check_ins.push(row?);
+    }
+    Ok(check_ins)
+}
+
+fn load_check_in(conn: &Connection, id: &str) -> Result<Option<CheckIn>> {
+    conn.query_row(
+        "SELECT id, local_day, at_ms, offset_minutes, answer, note FROM check_ins WHERE id = ?1",
+        params![id],
+        |row| {
+            let local_day: String = row.get(1)?;
+            let at_ms: i64 = row.get(2)?;
+            let offset_minutes: i32 = row.get(3)?;
+            Ok(CheckIn {
+                clock: clock::format_clock(&local_day, at_ms, offset_minutes),
+                id: row.get(0)?,
+                local_day,
+                at_ms,
+                offset_minutes,
+                answer: row.get(4)?,
+                note: row.get(5)?,
+            })
+        },
+    )
+    .optional()
+    .map_err(Into::into)
+}
+
 fn load_draft(conn: &Connection, surface: &str) -> Result<Option<Draft>> {
     conn.query_row(
         "SELECT surface, local_day, id, started_ms, offset_minutes, body, updated_ms
@@ -962,6 +1129,14 @@ fn prune_empty_day(conn: &Connection, local_day: &str) -> Result<()> {
     if thoughts > 0 {
         return Ok(());
     }
+    let check_ins: i64 = conn.query_row(
+        "SELECT count(*) FROM check_ins WHERE local_day = ?1",
+        params![local_day],
+        |row| row.get(0),
+    )?;
+    if check_ins > 0 {
+        return Ok(());
+    }
     let Some(record) = load_day(conn, local_day)? else {
         return Ok(());
     };
@@ -987,6 +1162,7 @@ fn load_marked_days(conn: &Connection) -> Result<Vec<String>> {
          WHERE d.intention IS NOT NULL
             OR d.reflection IS NOT NULL
             OR EXISTS (SELECT 1 FROM thoughts t WHERE t.local_day = d.local_day)
+            OR EXISTS (SELECT 1 FROM check_ins c WHERE c.local_day = d.local_day)
          ORDER BY d.local_day",
     )?;
     let rows = stmt.query_map([], |row| row.get(0))?;
@@ -1018,7 +1194,7 @@ mod tests {
                 .query_row("PRAGMA user_version", [], |row| row.get(0))
                 .unwrap();
             assert_eq!(fk, 1);
-            assert_eq!(version, 1);
+            assert_eq!(version, 2);
         }
         assert_eq!(scalar(&store, "SELECT count(*) FROM days"), 0);
 
@@ -1198,7 +1374,7 @@ mod tests {
         {
             let store = Store::open(&path).unwrap();
             let conn = store.lock().unwrap();
-            conn.pragma_update(None, "user_version", 2).unwrap();
+            conn.pragma_update(None, "user_version", 3).unwrap();
         }
         let err = Store::open(&path).err().unwrap();
         assert!(matches!(err, IntendError::NewerDatabase));
@@ -1854,5 +2030,100 @@ mod tests {
             .unwrap()
             .capture_draft
             .is_none());
+    }
+
+    #[test]
+    fn check_in_answers_and_notes_round_trip() {
+        let store = Store::open_in_memory().unwrap();
+        let today = clock::today();
+        store.set_intention(&today, "Look up.").unwrap();
+        let held = store.record_check_in("held").unwrap();
+        assert_eq!(held.answer, "held");
+        assert!(held.note.is_none());
+        assert_eq!(held.local_day, today);
+        let drifted = store.record_check_in("drifted").unwrap();
+        let noted = store
+            .attach_check_in_note(&drifted.id, Some("  A message  "))
+            .unwrap();
+        assert_eq!(noted.note.as_deref(), Some("A message"));
+        let skipped = store.attach_check_in_note(&drifted.id, None).unwrap();
+        assert_eq!(skipped.note.as_deref(), Some("A message"));
+        assert!(store.record_check_in("maybe").is_err());
+        assert!(store
+            .attach_check_in_note(&held.id, Some("Nope"))
+            .is_err());
+        assert!(store
+            .attach_check_in_note(&drifted.id, Some("one\ntwo"))
+            .is_err());
+        let later = store.record_check_in("later").unwrap();
+        assert_eq!(later.answer, "later");
+        let rows = store.check_ins_for(&today).unwrap();
+        assert_eq!(rows.len(), 3);
+        store.delete_day(&today).unwrap();
+        assert_eq!(scalar(&store, "SELECT count(*) FROM check_ins"), 0);
+    }
+
+    #[test]
+    fn blank_check_in_notes_are_rejected_by_schema() {
+        let store = Store::open_in_memory().unwrap();
+        let today = clock::today();
+        store.set_intention(&today, "Look up.").unwrap();
+        let drifted = store.record_check_in("drifted").unwrap();
+        let conn = store.lock().unwrap();
+        let err = conn.execute(
+            "UPDATE check_ins SET note = ?1 WHERE id = ?2",
+            params!["   ", drifted.id],
+        );
+        assert!(err.is_err());
+    }
+
+    #[test]
+    fn v1_database_migrates_to_check_ins_with_a_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("intend.sqlite3");
+        {
+            let conn = Connection::open(&path).unwrap();
+            apply_pragmas(&conn).unwrap();
+            conn.execute_batch(&schema_without_leading_pragmas(SCHEMA_V1))
+                .unwrap();
+            conn.execute(
+                "INSERT INTO days(local_day, intention, updated_ms) VALUES (?1, ?2, ?3)",
+                params!["2026-12-28", "Look up.", 1i64],
+            )
+            .unwrap();
+            let version: i64 = conn
+                .query_row("PRAGMA user_version", [], |row| row.get(0))
+                .unwrap();
+            assert_eq!(version, 1);
+        }
+        let store = Store::open(&path).unwrap();
+        {
+            let conn = store.lock().unwrap();
+            let version: i64 = conn
+                .query_row("PRAGMA user_version", [], |row| row.get(0))
+                .unwrap();
+            assert_eq!(version, 2);
+            let intention: String = conn
+                .query_row(
+                    "SELECT intention FROM days WHERE local_day = ?1",
+                    params!["2026-12-28"],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(intention, "Look up.");
+            conn.execute(
+                "INSERT INTO check_ins(id, local_day, at_ms, offset_minutes, answer, note)
+                 VALUES ('c1', '2026-12-28', 1, 0, 'held', NULL)",
+                [],
+            )
+            .unwrap();
+        }
+        let backup = path.with_extension("sqlite3.bak");
+        assert!(backup.exists());
+        let backup_conn = Connection::open(&backup).unwrap();
+        let backup_version: i64 = backup_conn
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(backup_version, 1);
     }
 }
