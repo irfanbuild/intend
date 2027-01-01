@@ -23,11 +23,10 @@ body { background: transparent; }
   -webkit-user-select: none;
   user-select: none;
 }
-.companion:hover,
 .companion.hovering {
   background: var(--soft);
   border-color: var(--clay);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 16%, transparent);
+  box-shadow: inset 0 1px 4px var(--clay);
 }
 .strip {
   height: var(--strip-height);
@@ -53,7 +52,6 @@ body { background: transparent; }
   opacity: 0.92;
   transition: fill 150ms ease, opacity 150ms ease, filter 150ms ease;
 }
-.companion:hover .mark .sun,
 .companion.hovering .mark .sun {
   fill: var(--clay-bright);
   opacity: 1;
@@ -85,20 +83,21 @@ body { background: transparent; }
   text-overflow: ellipsis;
 }
 .companion .words-track {
-  display: inline-block;
+  display: inline;
   white-space: nowrap;
-  transform: translateX(0);
-  transition: transform 150ms ease;
+  position: relative;
+  left: 0;
+  transition: left 150ms ease;
 }
-.companion:hover .words:not(.marquee):not(.overflow) .words-track,
 .companion.hovering .words:not(.marquee):not(.overflow) .words-track {
-  transform: translateX(3px);
+  left: 3px;
 }
 .companion .words.marquee .words-clip {
   text-overflow: clip;
 }
 .companion .words.marquee .words-track {
   display: inline-block;
+  left: 0;
   transform: translateX(0);
   animation: strip-marquee 9s ease-in-out var(--marquee-iterations, 2);
 }
@@ -108,9 +107,8 @@ body { background: transparent; }
   92%, 100% { transform: translateX(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .companion:hover .words:not(.marquee):not(.overflow) .words-track,
   .companion.hovering .words:not(.marquee):not(.overflow) .words-track {
-    transform: none;
+    left: 0;
   }
   .companion .words.marquee .words-track {
     animation: none;
@@ -121,15 +119,13 @@ body { background: transparent; }
   height: var(--strip-pen);
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--action);
   border-radius: 50%;
   font-size: var(--strip-text);
   transition: color 150ms ease, background 150ms ease;
 }
-.companion:hover .pen,
 .companion.hovering .pen {
-  color: var(--action);
-  background: var(--hairline);
+  background: var(--clay-bright);
 }
 .hint {
   margin: 0 calc(12px * var(--strip-scale)) 10px calc(48px * var(--strip-scale));

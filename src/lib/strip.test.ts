@@ -6,7 +6,6 @@ import {
   marqueeEnabled,
   pointerOutsideRect,
   STRIP_HOVER_SHIFT_PX,
-  stripHoverShiftPx,
   STRIP_HEIGHT_MAX,
   STRIP_HEIGHT_MIN,
   STRIP_HEIGHT_REGULAR,
@@ -72,13 +71,13 @@ describe("strip width", () => {
   });
 
   it("grows with the measured sentence until the maximum", () => {
-    expect(stripWidthForMeasuredText(200, false)).toBe(325);
+    expect(stripWidthForMeasuredText(200, false)).toBe(328);
     expect(stripWidthForMeasuredText(500, false)).toBe(STRIP_MAX_WIDTH);
   });
 
   it("follows the sentence up to a custom max width", () => {
     expect(stripWidthForMeasuredText(500, false, 60, 400)).toBe(400);
-    expect(stripWidthForMeasuredText(200, false, 60, 900)).toBe(325);
+    expect(stripWidthForMeasuredText(200, false, 60, 900)).toBe(328);
     expect(stripWidthForMeasuredText(800, false, 60, 900)).toBe(900);
   });
 
@@ -88,17 +87,23 @@ describe("strip width", () => {
   });
 
   it("scales chrome with height and keeps the card border", () => {
-    expect(stripChromeWidth(60)).toBe(125);
-    expect(stripChromeWidth(48)).toBe(101);
-    expect(stripChromeWidth(36)).toBe(76);
+    expect(STRIP_HOVER_SHIFT_PX).toBe(3);
+    expect(stripChromeWidth(60)).toBe(128);
+    expect(stripChromeWidth(48)).toBe(104);
+    expect(stripChromeWidth(36)).toBe(79);
+  });
+
+  it("reserves the hover shift so fitting text does not clip", () => {
+    expect(stripChromeWidth(60)).toBe(125 + STRIP_HOVER_SHIFT_PX);
+    expect(stripWidthForMeasuredText(200, false)).toBe(128 + 200);
   });
 });
 
 describe("strip overflow and marquee", () => {
   it("treats a sentence past the max width as overflow", () => {
     expect(stripTextOverflows(200, false)).toBe(false);
-    expect(stripTextOverflows(435, false)).toBe(false);
-    expect(stripTextOverflows(436, false)).toBe(true);
+    expect(stripTextOverflows(432, false)).toBe(false);
+    expect(stripTextOverflows(433, false)).toBe(true);
     expect(stripTextOverflows(500, false)).toBe(true);
     expect(stripTextOverflows(500, true)).toBe(false);
     expect(stripTextOverflows(300, false, 60, 400)).toBe(true);
@@ -115,25 +120,20 @@ describe("strip overflow and marquee", () => {
     expect(marqueeEnabled(false, true, false)).toBe(false);
   });
 
-  it("nudges fitting text a few pixels on hover", () => {
-    expect(STRIP_HOVER_SHIFT_PX).toBe(3);
-    expect(stripHoverShiftPx(false, true, false)).toBe(3);
-    expect(stripHoverShiftPx(false, false, false)).toBe(0);
-    expect(stripHoverShiftPx(true, true, false)).toBe(0);
-    expect(stripHoverShiftPx(false, true, true)).toBe(0);
-  });
-
   it("keeps a sentence that fits the grown strip from overflowing", () => {
-    expect(stripWidthForMeasuredText(200, false)).toBe(325);
+    expect(stripWidthForMeasuredText(200, false)).toBe(328);
     expect(stripTextOverflows(200, false)).toBe(false);
-    expect(stripTextOverflows(435, false)).toBe(false);
+    expect(stripTextOverflows(432, false)).toBe(false);
   });
 
   it("treats a pointer outside the strip box as not hovering", () => {
     const rect = { left: 10, right: 110, top: 20, bottom: 80 };
     expect(pointerOutsideRect(50, 40, rect)).toBe(false);
     expect(pointerOutsideRect(10, 20, rect)).toBe(false);
+    expect(pointerOutsideRect(109, 79, rect)).toBe(false);
     expect(pointerOutsideRect(9, 40, rect)).toBe(true);
+    expect(pointerOutsideRect(110, 40, rect)).toBe(true);
+    expect(pointerOutsideRect(50, 80, rect)).toBe(true);
     expect(pointerOutsideRect(50, 81, rect)).toBe(true);
   });
 });

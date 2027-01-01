@@ -16,7 +16,6 @@ import {
   stripChromeWidth,
   stripMarkSize,
   stripPenSize,
-  stripHoverShiftPx,
   stripScale,
   stripTextOverflows,
   stripTextSize,
@@ -38,7 +37,7 @@ export function Companion() {
   const words = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const hoveringRef = useRef(false);
-  const lastPointer = useRef<{ x: number; y: number } | null>(null);
+  const lastPointer = useRef<{ x: number; y: number; at: number } | null>(null);
 
   function enterHover() {
     if (hoveringRef.current) return;
@@ -48,17 +47,26 @@ export function Companion() {
   }
 
   function leaveHover() {
+    lastPointer.current = null;
     if (!hoveringRef.current) return;
     hoveringRef.current = false;
     setHovering(false);
   }
 
   function notePointer(clientX: number, clientY: number) {
-    lastPointer.current = { x: clientX, y: clientY };
+    lastPointer.current = { x: clientX, y: clientY, at: Date.now() };
     const el = root.current;
     if (!el) return;
     if (pointerOutsideRect(clientX, clientY, el.getBoundingClientRect())) leaveHover();
     else enterHover();
+  }
+
+  function recheckHover() {
+    const el = root.current;
+    const point = lastPointer.current;
+    if (!el || !point || pointerOutsideRect(point.x, point.y, el.getBoundingClientRect())) {
+      leaveHover();
+    }
   }
 
   async function load() {
@@ -104,15 +112,19 @@ export function Companion() {
     const onVisibility = () => {
       if (document.visibilityState !== "visible") clearHover();
     };
-    const onPointerMove = (event: MouseEvent) => {
+    const onPointerMove = (event: PointerEvent) => {
       notePointer(event.clientX, event.clientY);
     };
     const onBlur = () => {
       const el = root.current;
       const point = lastPointer.current;
-      // Keep-above strips stay unfocused. A blur must not wipe hover while the
-      // pointer is still over the card; only leave when we know it is outside.
-      if (el && point && !pointerOutsideRect(point.x, point.y, el.getBoundingClientRect())) {
+      // Keep hover only if a very recent pointer sample was still inside.
+      if (
+        el &&
+        point &&
+        Date.now() - point.at <= 100 &&
+        !pointerOutsideRect(point.x, point.y, el.getBoundingClientRect())
+      ) {
         return;
       }
       clearHover();
@@ -121,13 +133,11 @@ export function Companion() {
     document.addEventListener("mouseleave", clearHover);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("mousemove", onPointerMove);
     return () => {
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("mouseleave", clearHover);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("mousemove", onPointerMove);
     };
   }, []);
 
@@ -147,7 +157,6 @@ export function Companion() {
   const overflowing = stripTextOverflows(textWidth, masked, stripHeight, stripMaxWidth);
   const showHint = Boolean(flags && !flags.hintShown && !masked);
   const runMarquee = marqueeEnabled(overflowing, hovering, reducedMotion) && !marqueeSpent;
-  const hoverShift = stripHoverShiftPx(overflowing, hovering, reducedMotion);
   const companionClass = ["companion", masked ? "masked" : "", hovering ? "hovering" : ""]
     .filter(Boolean)
     .join(" ");
@@ -161,7 +170,9 @@ export function Companion() {
 
   useEffect(() => {
     if (!flags) return;
-    void api.setCompanionSize(width, stripWindowHeight(stripHeight, showHint));
+    void api.setCompanionSize(width, stripWindowHeight(stripHeight, showHint)).finally(() => {
+      recheckHover();
+    });
   }, [flags, width, showHint, stripHeight]);
 
   useEffect(() => {
@@ -229,9 +240,6 @@ export function Companion() {
       onPointerDown={onPointerDown}
       onPointerEnter={(event) => notePointer(event.clientX, event.clientY)}
       onPointerLeave={() => leaveHover()}
-      onMouseEnter={(event) => notePointer(event.clientX, event.clientY)}
-      onMouseLeave={() => leaveHover()}
-      onMouseMove={(event) => notePointer(event.clientX, event.clientY)}
       onMouseDown={(event) => {
         if (event.detail > 1) event.preventDefault();
       }}
@@ -273,9 +281,7 @@ export function Companion() {
               style={
                 overflowing
                   ? { ["--marquee-shift" as string]: `${Math.max(0, Math.ceil(textWidth - (width - chrome)))}px` }
-                  : hoverShift
-                    ? { transform: `translateX(${hoverShift}px)` }
-                    : undefined
+                  : undefined
               }
               onAnimationEnd={() => setMarqueeSpent(true)}
             >

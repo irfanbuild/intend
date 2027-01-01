@@ -13,6 +13,8 @@ export const STRIP_DESIGN_HEIGHT = 60;
 /** Left pad, mark, two gaps, pen, right pad, 2 px card border, 1 px slack. */
 export const STRIP_CHROME_WIDTH = 125;
 const STRIP_BORDER_WIDTH = 2;
+/** Calm hover cue when the sentence already fits and the marquee stays off. */
+export const STRIP_HOVER_SHIFT_PX = 3;
 
 export function clampStripHeight(value: number): number {
   if (!Number.isFinite(value)) return STRIP_HEIGHT_REGULAR;
@@ -43,7 +45,7 @@ export function stripPenSize(height: number): number {
 
 export function stripChromeWidth(height: number): number {
   const scaled = (STRIP_CHROME_WIDTH - STRIP_BORDER_WIDTH) * stripScale(height);
-  return Math.ceil(scaled) + STRIP_BORDER_WIDTH;
+  return Math.ceil(scaled) + STRIP_BORDER_WIDTH + STRIP_HOVER_SHIFT_PX;
 }
 
 export function stripMaskedWidth(height: number): number {
@@ -91,20 +93,9 @@ export function stripTextOverflows(
 }
 
 export const MARQUEE_ITERATIONS = 2;
-/** Calm hover cue when the sentence already fits and the marquee stays off. */
-export const STRIP_HOVER_SHIFT_PX = 3;
 
 export function marqueeEnabled(overflowing: boolean, hovering: boolean, reducedMotion: boolean): boolean {
   return overflowing && hovering && !reducedMotion;
-}
-
-export function stripHoverShiftPx(
-  overflowing: boolean,
-  hovering: boolean,
-  reducedMotion: boolean,
-): number {
-  if (!hovering || overflowing || reducedMotion) return 0;
-  return STRIP_HOVER_SHIFT_PX;
 }
 
 export function pointerOutsideRect(
@@ -112,7 +103,7 @@ export function pointerOutsideRect(
   clientY: number,
   rect: { left: number; right: number; top: number; bottom: number },
 ): boolean {
-  return clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom;
+  return clientX < rect.left || clientX >= rect.right || clientY < rect.top || clientY >= rect.bottom;
 }
 
 export function measureSentenceWidth(text: string, font: string): number {
