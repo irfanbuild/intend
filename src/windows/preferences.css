@@ -127,3 +127,8 @@ body { background: transparent; }
 .prefs-time {
   min-width: 120px;
 }
+.prefs .help {
+  color: var(--muted);
+  margin: 0 0 8px;
+  font-size: 14px;
+}

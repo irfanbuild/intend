@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   answerFromKey,
   CHECKIN_EXTRA,
+  CHECKIN_NOTE_MAX,
   CHECKIN_TIMEOUT_MS,
   checkinWindowHeight,
+  isQuietHhmm,
   stillWithItLabel,
   trimmedNote,
 } from "./checkin";
@@ -31,5 +33,13 @@ describe("check-in labels and keys", () => {
   it("trims a one-line drift note", () => {
     expect(trimmedNote("  A message  ")).toBe("A message");
     expect(trimmedNote("   ")).toBe("");
+    expect(trimmedNote("one\u2028two\u2029three\u0085four")).toBe("one two three four");
+    expect(trimmedNote("a".repeat(240)).length).toBe(CHECKIN_NOTE_MAX);
+  });
+
+  it("accepts only complete quiet-hour values", () => {
+    expect(isQuietHhmm("19:00")).toBe(true);
+    expect(isQuietHhmm("")).toBe(false);
+    expect(isQuietHhmm("9:00")).toBe(false);
   });
 });

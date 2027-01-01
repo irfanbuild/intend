@@ -113,6 +113,7 @@ pub fn set_intention(
             let _ = state.flag_store.save(&flags);
         }
         emit_changed_and_sync_windows(&app);
+        crate::checkin::cache_content(&app);
         crate::checkin::wake(&app);
     } else {
         emit_changed_on_main(&app);
@@ -141,6 +142,7 @@ pub fn close_day(
 ) -> Result<DayView> {
     let view = state.store.close_day(&day, reflection.as_deref())?;
     emit_changed_and_sync_windows(&app);
+    crate::checkin::cache_content(&app);
     crate::checkin::wake(&app);
     Ok(view)
 }
@@ -154,6 +156,8 @@ pub fn reopen_day(app: AppHandle, state: State<AppState>, day: String) -> Result
         let _ = state.flag_store.save(&flags);
     }
     emit_changed_and_sync_windows(&app);
+    crate::checkin::cache_content(&app);
+    crate::checkin::wake(&app);
     Ok(view)
 }
 
@@ -168,6 +172,8 @@ pub fn delete_thought(app: AppHandle, state: State<AppState>, id: String) -> Res
 pub fn delete_day(app: AppHandle, state: State<AppState>, day: String) -> Result<()> {
     state.store.delete_day(&day)?;
     emit_changed_and_sync_windows(&app);
+    crate::checkin::cache_content(&app);
+    crate::checkin::wake(&app);
     Ok(())
 }
 
@@ -405,12 +411,43 @@ pub fn set_launch_at_login(
     Ok(flags)
 }
 
+#[tauri::command]
+pub fn check_in_shown(state: State<AppState>, id: String) -> Result<()> {
+    if state.checkin.ack_shown(&id) {
+        Ok(())
+    } else {
+        Err(IntendError::Message("No check-in is waiting.".into()))
+    }
+}
+
 #[tauri::command(async)]
-pub fn record_check_in(app: AppHandle, state: State<AppState>, answer: String) -> Result<CheckIn> {
-    let check_in = state.store.record_check_in(&answer)?;
+pub fn record_check_in(
+    app: AppHandle,
+    state: State<AppState>,
+    id: String,
+    answer: String,
+) -> Result<CheckIn> {
+    let prompt = state
+        .checkin
+        .take_pending(&id)
+        .ok_or_else(|| IntendError::Message("No check-in is waiting.".into()))?;
     state.checkin.mark_answered();
-    emit_changed_on_main(&app);
-    Ok(check_in)
+    match state.store.record_check_in(
+        &prompt.id,
+        &prompt.local_day,
+        prompt.at_ms,
+        prompt.offset_minutes,
+        &answer,
+    ) {
+        Ok(check_in) => {
+            emit_changed_on_main(&app);
+            Ok(check_in)
+        }
+        Err(err) => {
+            state.checkin.restore_pending(prompt);
+            Err(err)
+        }
+    }
 }
 
 #[tauri::command(async)]

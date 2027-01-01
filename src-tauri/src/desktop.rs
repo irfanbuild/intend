@@ -451,6 +451,7 @@ pub fn sync_windows(app: &AppHandle) -> Result<()> {
         hide_companion(app)?;
     }
     apply_keep_above(app)?;
+    state.checkin.set_content_ready(snapshot.strip_intention.is_some() && !snapshot.day_closed);
     crate::checkin::wake(app);
     Ok(())
 }
@@ -632,6 +633,10 @@ fn wait_for_pending_writes(store: &crate::store::Store) {
 }
 
 pub fn quit_with_flush(app: &AppHandle) {
+    // A live check-in is dropped. Quitting mid check-in records nothing.
+    if let Some(state) = app.try_state::<AppState>() {
+        state.checkin.abandon();
+    }
     let handle = app.clone();
     std::thread::spawn(move || {
         let state = handle.state::<AppState>();

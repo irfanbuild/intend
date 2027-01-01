@@ -13,6 +13,7 @@ import {
   STRIP_MIN_WIDTH,
   stripHeightPreset,
 } from "../lib/strip";
+import { isQuietHhmm } from "../lib/checkin";
 import { APPEARANCES, PALETTES, applyTheme, normalizeAppearance, normalizePalette } from "../lib/theme";
 import { Mark } from "../Mark";
 import { ResizeHandles, startHeaderDrag } from "./Chrome";
@@ -26,8 +27,12 @@ export function Preferences() {
   const [customHeight, setCustomHeight] = useState("");
   const [maxWidthDraft, setMaxWidthDraft] = useState("");
   const [customHeightMode, setCustomHeightMode] = useState(false);
+  const [quietStartDraft, setQuietStartDraft] = useState("");
+  const [quietEndDraft, setQuietEndDraft] = useState("");
   const editingHeight = useRef(false);
   const editingWidth = useRef(false);
+  const editingQuietStart = useRef(false);
+  const editingQuietEnd = useRef(false);
   const savedStrip = useRef({ height: STRIP_HEIGHT_REGULAR, maxWidth: STRIP_MIN_WIDTH });
   const appearanceRef = useRef("system");
 
@@ -47,6 +52,12 @@ export function Preferences() {
       }
       if (!editingWidth.current) {
         setMaxWidthDraft(String(savedStrip.current.maxWidth));
+      }
+      if (!editingQuietStart.current) {
+        setQuietStartDraft(next.quietStart);
+      }
+      if (!editingQuietEnd.current) {
+        setQuietEndDraft(next.quietEnd);
       }
       setStatus(await api.desktopStatus());
     } catch {
@@ -248,9 +259,28 @@ export function Preferences() {
           <input
             className="prefs-time"
             type="time"
-            value={flags.quietStart}
+            value={quietStartDraft}
+            onFocus={() => {
+              editingQuietStart.current = true;
+            }}
             onChange={(event) => {
-              void api.setQuietHours(event.target.value, flags.quietEnd).then(load).catch(() => undefined);
+              const raw = event.target.value;
+              setQuietStartDraft(raw);
+              if (!isQuietHhmm(raw)) return;
+              const end = isQuietHhmm(quietEndDraft) ? quietEndDraft : flags.quietEnd;
+              void api.setQuietHours(raw, end).then(load).catch(() => undefined);
+            }}
+            onBlur={() => {
+              const start = isQuietHhmm(quietStartDraft) ? quietStartDraft : flags.quietStart;
+              const end = isQuietHhmm(quietEndDraft) ? quietEndDraft : flags.quietEnd;
+              setQuietStartDraft(start);
+              void api
+                .setQuietHours(start, end)
+                .then(load)
+                .catch(() => undefined)
+                .finally(() => {
+                  editingQuietStart.current = false;
+                });
             }}
           />
         </label>
@@ -259,12 +289,34 @@ export function Preferences() {
           <input
             className="prefs-time"
             type="time"
-            value={flags.quietEnd}
+            value={quietEndDraft}
+            onFocus={() => {
+              editingQuietEnd.current = true;
+            }}
             onChange={(event) => {
-              void api.setQuietHours(flags.quietStart, event.target.value).then(load).catch(() => undefined);
+              const raw = event.target.value;
+              setQuietEndDraft(raw);
+              if (!isQuietHhmm(raw)) return;
+              const start = isQuietHhmm(quietStartDraft) ? quietStartDraft : flags.quietStart;
+              void api.setQuietHours(start, raw).then(load).catch(() => undefined);
+            }}
+            onBlur={() => {
+              const start = isQuietHhmm(quietStartDraft) ? quietStartDraft : flags.quietStart;
+              const end = isQuietHhmm(quietEndDraft) ? quietEndDraft : flags.quietEnd;
+              setQuietEndDraft(end);
+              void api
+                .setQuietHours(start, end)
+                .then(load)
+                .catch(() => undefined)
+                .finally(() => {
+                  editingQuietEnd.current = false;
+                });
             }}
           />
         </label>
+        {quietStartDraft === quietEndDraft && isQuietHhmm(quietStartDraft) ? (
+          <p className="help">{copy.noQuietHours}</p>
+        ) : null}
       </fieldset>
 
       <hr className="hairline" />

@@ -21,6 +21,15 @@ export function checkinWindowHeight(stripHeight: number, showHint: boolean, chec
   return showHint ? stripHeight + 48 : stripHeight;
 }
 
+export const CHECKIN_NOTE_MAX = 200;
+
+export function isQuietHhmm(value: string): boolean {
+  return /^\d{2}:\d{2}$/.test(value);
+}
+
 export function trimmedNote(value: string): string {
-  return value.trim();
+  return value
+    .replace(/[\u2028\u2029\u0085]/g, " ")
+    .trim()
+    .slice(0, CHECKIN_NOTE_MAX);
 }

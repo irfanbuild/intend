@@ -154,13 +154,21 @@ pub fn normalize_hhmm(value: &str, fallback: &str) -> String {
 }
 
 pub fn parse_hhmm(value: &str) -> Option<u32> {
-    let value = if value.len() >= 5 { &value[..5] } else { value };
-    let bytes = value.as_bytes();
-    if bytes.len() != 5 || bytes[2] != b':' {
+    let head = value.get(..5)?;
+    if !head.is_ascii() {
         return None;
     }
-    let hour: u32 = value[0..2].parse().ok()?;
-    let minute: u32 = value[3..5].parse().ok()?;
+    let bytes = head.as_bytes();
+    if bytes[2] != b':'
+        || !bytes[0].is_ascii_digit()
+        || !bytes[1].is_ascii_digit()
+        || !bytes[3].is_ascii_digit()
+        || !bytes[4].is_ascii_digit()
+    {
+        return None;
+    }
+    let hour = u32::from(bytes[0] - b'0') * 10 + u32::from(bytes[1] - b'0');
+    let minute = u32::from(bytes[3] - b'0') * 10 + u32::from(bytes[4] - b'0');
     if hour > 23 || minute > 59 {
         return None;
     }
@@ -312,6 +320,16 @@ mod tests {
         assert_eq!(odd.check_in_every, 90);
         assert_eq!(odd.quiet_start, "19:00");
         assert_eq!(odd.quiet_end, "09:00");
+    }
+
+    #[test]
+    fn parse_hhmm_rejects_non_ascii_without_panicking() {
+        assert_eq!(parse_hhmm("19:00"), Some(19 * 60));
+        assert_eq!(parse_hhmm("19:00:00"), Some(19 * 60));
+        assert_eq!(parse_hhmm("12:0é"), None);
+        assert_eq!(parse_hhmm("１２:００"), None);
+        assert_eq!(parse_hhmm("9:00"), None);
+        assert_eq!(parse_hhmm(""), None);
     }
 
     #[test]

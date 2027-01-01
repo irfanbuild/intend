@@ -396,7 +396,9 @@ mod tests {
             .commit_thought("a1", "line one\nline two", None)
             .unwrap();
         store.set_reflection(&today, Some("Calm.")).unwrap();
-        store.record_check_in("held").unwrap();
+        store
+            .record_check_in("held-1", &today, crate::clock::now_ms(), 0, "held")
+            .unwrap();
         let text = fs::read_to_string(&path).unwrap();
         assert!(text.starts_with("- intention:: Look up.\n- "));
         assert!(text.contains("\t- line two\n"));

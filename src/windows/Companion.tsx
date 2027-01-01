@@ -54,6 +54,7 @@ export function Companion() {
   const lastPointer = useRef<{ x: number; y: number; at: number } | null>(null);
   const phaseRef = useRef<CheckInPhase | null>(null);
   const checkInIdRef = useRef<string | null>(null);
+  const noteRef = useRef("");
   const answering = useRef(false);
 
   function enterHover() {
@@ -94,6 +95,7 @@ export function Companion() {
   async function collapseCheckIn() {
     answering.current = false;
     checkInIdRef.current = null;
+    noteRef.current = "";
     setNote("");
     setCheckPhase(null);
     try {
@@ -105,12 +107,15 @@ export function Companion() {
 
   async function answerCheckIn(answer: CheckInAnswer) {
     if (phaseRef.current !== "ask" || answering.current) return;
+    const id = checkInIdRef.current;
+    if (!id) return;
     answering.current = true;
     try {
-      const recorded = await api.recordCheckIn(answer);
+      const recorded = await api.recordCheckIn(id, answer);
       checkInIdRef.current = recorded.id;
       if (answer === "drifted") {
         answering.current = false;
+        noteRef.current = "";
         setNote("");
         setCheckPhase("note");
         return;
@@ -118,6 +123,7 @@ export function Companion() {
       await collapseCheckIn();
     } catch {
       answering.current = false;
+      await collapseCheckIn();
     }
   }
 
@@ -125,7 +131,7 @@ export function Companion() {
     if (phaseRef.current !== "note" || answering.current) return;
     answering.current = true;
     const id = checkInIdRef.current;
-    const text = trimmedNote(note);
+    const text = trimmedNote(noteRef.current);
     try {
       if (!skip && id && text) {
         await api.attachCheckInNote(id, text);
@@ -134,6 +140,22 @@ export function Companion() {
     } catch {
       answering.current = false;
     }
+  }
+
+  async function endCheckIn() {
+    if (phaseRef.current === "note") {
+      const id = checkInIdRef.current;
+      const text = trimmedNote(noteRef.current);
+      if (id && text && !answering.current) {
+        answering.current = true;
+        try {
+          await api.attachCheckInNote(id, text);
+        } catch {
+          // Collapse even if the note could not be stored.
+        }
+      }
+    }
+    await collapseCheckIn();
   }
 
   async function load() {
@@ -156,13 +178,15 @@ export function Companion() {
     });
     const unlistenCheckIn = onCheckIn((event) => {
       answering.current = false;
-      checkInIdRef.current = null;
+      checkInIdRef.current = event.id;
+      noteRef.current = "";
       setNote("");
       setClock(event.clock);
       setCheckPhase("ask");
+      void api.checkInShown(event.id).catch(() => undefined);
     });
     const unlistenCheckInEnd = onCheckInEnd(() => {
-      void collapseCheckIn();
+      void endCheckIn();
     });
     const onFocus = () => void load();
     const blockSelect = (event: Event) => event.preventDefault();
@@ -464,7 +488,11 @@ export function Companion() {
             ref={noteField}
             className="checkin-note"
             value={note}
-            onChange={(event) => setNote(event.target.value)}
+            maxLength={200}
+            onChange={(event) => {
+              noteRef.current = event.target.value;
+              setNote(event.target.value);
+            }}
             onKeyDown={(event) => {
               if (isComposingKey(event)) return;
               if (event.key === "Enter") {

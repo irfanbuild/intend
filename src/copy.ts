@@ -83,6 +83,7 @@ export const copy = {
   quietHours: "Quiet hours",
   quietStart: "Quiet hours start",
   quietEnd: "Quiet hours end",
+  noQuietHours: "No quiet hours",
   stillWithIt: "STILL WITH IT?",
   heldIt: "Held it",
   drifted: "Drifted",

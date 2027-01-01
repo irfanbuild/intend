@@ -16,6 +16,7 @@
     "allow-open-day",
     "allow-open-capture",
     "allow-popup-companion-menu",
+    "allow-check-in-shown",
     "allow-record-check-in",
     "allow-attach-check-in-note",
     "allow-finish-check-in",

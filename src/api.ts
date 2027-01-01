@@ -77,6 +77,7 @@ export type CheckIn = {
 };
 
 export type CheckInEvent = {
+  id: string;
   clock: string;
 };
 
@@ -146,8 +147,9 @@ export const api = {
   setStripSize: (height: number, maxWidth: number) =>
     invoke<Flags>("set_strip_size", { height, maxWidth }),
   popupCompanionMenu: () => invoke<void>("popup_companion_menu"),
-  recordCheckIn: (answer: "held" | "drifted" | "later") =>
-    queueWrite(() => invoke<CheckIn>("record_check_in", { answer })),
+  checkInShown: (id: string) => invoke<void>("check_in_shown", { id }),
+  recordCheckIn: (id: string, answer: "held" | "drifted" | "later") =>
+    queueWrite(() => invoke<CheckIn>("record_check_in", { id, answer })),
   attachCheckInNote: (id: string, note: string | null) =>
     queueWrite(() => invoke<CheckIn>("attach_check_in_note", { id, note })),
   finishCheckIn: () => invoke<void>("finish_check_in"),
