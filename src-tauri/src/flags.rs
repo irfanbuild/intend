@@ -8,6 +8,9 @@ use std::sync::Mutex;
 pub const PALETTE_BLUE: &str = "blue";
 pub const PALETTE_MIST: &str = "mist";
 pub const PALETTE_ORIGINAL: &str = "original";
+pub const APPEARANCE_SYSTEM: &str = "system";
+pub const APPEARANCE_LIGHT: &str = "light";
+pub const APPEARANCE_DARK: &str = "dark";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,6 +23,11 @@ pub struct Flags {
     pub skipped_day: Option<String>,
     #[serde(default = "default_palette")]
     pub palette: String,
+    #[serde(default = "default_appearance")]
+    pub appearance: String,
+    /// Resolved OS scheme for System appearance. Not persisted.
+    #[serde(default)]
+    pub system_scheme: String,
     #[serde(default)]
     pub masked: bool,
     #[serde(default = "default_keep_above")]
@@ -62,6 +70,8 @@ impl Default for Flags {
             companion_hidden: false,
             skipped_day: None,
             palette: default_palette(),
+            appearance: default_appearance(),
+            system_scheme: String::new(),
             masked: false,
             keep_above: true,
             launch_at_login: false,
@@ -77,6 +87,10 @@ impl Default for Flags {
 
 fn default_palette() -> String {
     PALETTE_BLUE.to_string()
+}
+
+fn default_appearance() -> String {
+    APPEARANCE_SYSTEM.to_string()
 }
 
 fn default_keep_above() -> bool {
@@ -122,9 +136,17 @@ pub fn normalize_palette(value: &str) -> String {
     }
 }
 
+pub fn normalize_appearance(value: &str) -> String {
+    match value {
+        APPEARANCE_LIGHT | APPEARANCE_DARK | APPEARANCE_SYSTEM => value.to_string(),
+        _ => default_appearance(),
+    }
+}
+
 impl Flags {
     pub fn sanitized(mut self) -> Self {
         self.palette = normalize_palette(&self.palette);
+        self.appearance = normalize_appearance(&self.appearance);
         if self.settings_gen < 1 {
             self.keep_above = true;
             self.settings_gen = 1;
@@ -176,7 +198,11 @@ impl FlagStore {
         let tmp = self.path.with_extension("json.tmp");
         {
             let mut file = File::create(&tmp)?;
-            file.write_all(&serde_json::to_vec_pretty(flags)?)?;
+            let mut value = serde_json::to_value(flags)?;
+            if let Some(object) = value.as_object_mut() {
+                object.remove("systemScheme");
+            }
+            file.write_all(&serde_json::to_vec_pretty(&value)?)?;
             file.sync_all()?;
         }
         crate::privacy::restrict_file(&tmp)?;
@@ -196,9 +222,24 @@ mod tests {
         assert_eq!(flags.palette, PALETTE_BLUE);
         assert_eq!(normalize_palette("mist"), PALETTE_MIST);
         assert_eq!(normalize_palette("nope"), PALETTE_BLUE);
+        assert_eq!(flags.appearance, APPEARANCE_SYSTEM);
         assert!(flags.keep_above);
         assert_eq!(flags.strip_height, STRIP_HEIGHT_REGULAR);
         assert_eq!(flags.strip_max_width, STRIP_MAX_WIDTH_DEFAULT);
+    }
+
+    #[test]
+    fn default_appearance_is_system_and_unknown_values_fall_back() {
+        let flags = Flags::default();
+        assert_eq!(flags.appearance, APPEARANCE_SYSTEM);
+        assert_eq!(normalize_appearance("light"), APPEARANCE_LIGHT);
+        assert_eq!(normalize_appearance("dark"), APPEARANCE_DARK);
+        assert_eq!(normalize_appearance("system"), APPEARANCE_SYSTEM);
+        assert_eq!(normalize_appearance("nope"), APPEARANCE_SYSTEM);
+        let missing: Flags = serde_json::from_str(r#"{"hintShown":true}"#).unwrap();
+        assert_eq!(missing.sanitized().appearance, APPEARANCE_SYSTEM);
+        let unknown: Flags = serde_json::from_str(r#"{"appearance":"sepia"}"#).unwrap();
+        assert_eq!(unknown.sanitized().appearance, APPEARANCE_SYSTEM);
     }
 
     #[test]
@@ -238,6 +279,7 @@ mod tests {
         let flags = Flags {
             masked: true,
             palette: PALETTE_MIST.into(),
+            appearance: APPEARANCE_DARK.into(),
             keep_above: true,
             launch_at_login: true,
             companion_x: Some(120.0),
@@ -251,6 +293,7 @@ mod tests {
         let loaded = store.load();
         assert!(loaded.masked);
         assert_eq!(loaded.palette, PALETTE_MIST);
+        assert_eq!(loaded.appearance, APPEARANCE_DARK);
         assert!(loaded.keep_above);
         assert!(loaded.launch_at_login);
         assert_eq!(loaded.companion_x, Some(120.0));
@@ -259,6 +302,7 @@ mod tests {
         let raw = fs::read_to_string(dir.path().join("flags.json")).unwrap();
         assert!(!raw.contains("Look up"));
         assert!(!raw.contains("thought"));
+        assert!(!raw.contains("systemScheme"));
     }
 
     #[test]

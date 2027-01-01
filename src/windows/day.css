@@ -21,8 +21,11 @@ body { background: transparent; }
 .nav .label { min-width: 220px; text-align: center; }
 .art {
   height: 132px;
-  background: #f4efe4 url("../assets/Landscape-pale.webp") center/cover no-repeat;
+  background: var(--page) url("../assets/Landscape-pale.webp") center/cover no-repeat;
   position: relative;
+}
+html[data-appearance="dark"] .art {
+  filter: brightness(0.58) saturate(0.85);
 }
 html[data-palette="mist"] .art {
   background-image: url("../assets/Landscape-mist.webp");
@@ -118,7 +121,8 @@ html[data-palette="original"] .art {
 .dialog {
   position: absolute;
   inset: 0;
-  background: rgba(41, 60, 78, 0.28);
+  background: var(--overlay);
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;

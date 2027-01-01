@@ -9,7 +9,7 @@ import {
   shouldReplaceField,
   type DayMode,
 } from "../lib/day";
-import { applyPalette } from "../lib/theme";
+import { applyTheme } from "../lib/theme";
 import { isComposingKey, trimmed } from "../lib/keys";
 import { Mark } from "../Mark";
 import { DayPicker } from "../components/DayPicker";
@@ -147,7 +147,7 @@ export function Day() {
       api.snapshot(requested),
       api.flags().catch(() => null),
     ]);
-    if (nextFlags) applyPalette(nextFlags.palette);
+    if (nextFlags) applyTheme(nextFlags.palette, nextFlags.appearance, nextFlags.systemScheme);
     const followed = followToday(selectedRef.current, todayRef.current, next.today);
     todayRef.current = next.today;
     const target = day ?? followed ?? requested;

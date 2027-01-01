@@ -50,6 +50,8 @@ export type Flags = {
   companionHidden: boolean;
   skippedDay: string | null;
   palette: string;
+  appearance: string;
+  systemScheme: string;
   masked: boolean;
   keepAbove: boolean;
   launchAtLogin: boolean;
@@ -110,6 +112,7 @@ export const api = {
   hidePreferences: () => invoke<void>("hide_preferences"),
   desktopStatus: () => invoke<DesktopStatus>("get_desktop_status"),
   setPalette: (palette: string) => invoke<Flags>("set_palette", { palette }),
+  setAppearance: (appearance: string) => invoke<Flags>("set_appearance", { appearance }),
   setMasked: (masked: boolean) => invoke<Flags>("set_masked", { masked }),
   setKeepAbove: (keepAbove: boolean) => invoke<Flags>("set_keep_above", { keepAbove }),
   setLaunchAtLogin: (launchAtLogin: boolean) =>

@@ -1696,6 +1696,7 @@ dependencies = [
  "chrono",
  "gdkx11",
  "gtk",
+ "libc",
  "rusqlite",
  "serde",
  "serde_json",

@@ -3,7 +3,7 @@ import { api, onCaptureBlur, onCaptureShown, onChanged, onFlush, type Draft, typ
 import { copy } from "../copy";
 import { errorAfterDraftSave, shouldHideCaptureOnFocusEvent, shouldReplaceCaptureBody } from "../lib/capture";
 import { captureAction, isComposingKey, trimmed } from "../lib/keys";
-import { applyPalette } from "../lib/theme";
+import { applyTheme } from "../lib/theme";
 import { Mark } from "../Mark";
 import "./capture.css";
 
@@ -40,7 +40,7 @@ export function Capture() {
       api.snapshot(),
       api.flags().catch(() => null),
     ]);
-    if (nextFlags) applyPalette(nextFlags.palette);
+    if (nextFlags) applyTheme(nextFlags.palette, nextFlags.appearance, nextFlags.systemScheme);
     setSnap(next);
     return next;
   }

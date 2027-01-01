@@ -2,7 +2,7 @@
   --page: #eef4f8;
   --paper: #fcfdff;
   --ink: #293c4e;
-  --muted: #5e7284;
+  --muted: #5a6e80;
   --action: #4f6f8b;
   --action-ink: #fcfdff;
   --hairline: #e1e9f0;
@@ -11,6 +11,10 @@
   --soft: #e8eff5;
   --shadow: 0 18px 50px rgba(38, 57, 75, 0.16);
   --switch-off: #bccbd7;
+  --switch-knob: #ffffff;
+  --danger: #9a4844;
+  --card-shadow: rgba(41, 60, 78, 0.12);
+  --overlay: rgba(41, 60, 78, 0.28);
   --sans: "Segoe UI", "Ubuntu", "Cantarell", "Noto Sans", sans-serif;
   --serif: "Liberation Serif", "Nimbus Roman", "Times New Roman", serif;
   color-scheme: light;
@@ -89,7 +93,7 @@ button {
 .hairline { border: 0; border-top: 1px solid var(--hairline); margin: 0; }
 
 .save-error {
-  color: #9a4844;
+  color: var(--danger);
   font-size: 14px;
   margin: 8px 0 0;
 }
@@ -232,4 +236,5 @@ button {
   padding-top: 8px;
 }
 
-html[data-palette="original"] { color-scheme: light; }
+html[data-appearance="light"] { color-scheme: light; }
+html[data-appearance="dark"] { color-scheme: dark; }
