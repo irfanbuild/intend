@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { cursorPosition, getCurrentWindow } from "@tauri-apps/api/window";
 import { api, onChanged, onFlush, type Flags, type Snapshot } from "../api";
 import { copy } from "../copy";
 import { beginStripPointer, consumeStripClick, markStripDragStarted, pastDragThreshold } from "../lib/drag";
 import {
   clampStripHeight,
   clampStripMaxWidth,
+  cursorOutsideWindow,
   MARQUEE_ITERATIONS,
   marqueeEnabled,
   measureSentenceWidth,
@@ -36,6 +37,38 @@ export function Companion() {
   const suppressClick = useRef({ suppressClick: false });
   const words = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const hoveringRef = useRef(false);
+  const lastPointer = useRef<{ x: number; y: number; at: number } | null>(null);
+
+  function enterHover() {
+    if (hoveringRef.current) return;
+    hoveringRef.current = true;
+    setHovering(true);
+    setMarqueeSpent(false);
+  }
+
+  function leaveHover() {
+    lastPointer.current = null;
+    if (!hoveringRef.current) return;
+    hoveringRef.current = false;
+    setHovering(false);
+  }
+
+  function notePointer(clientX: number, clientY: number) {
+    lastPointer.current = { x: clientX, y: clientY, at: Date.now() };
+    const el = root.current;
+    if (!el) return;
+    if (pointerOutsideRect(clientX, clientY, el.getBoundingClientRect())) leaveHover();
+    else enterHover();
+  }
+
+  function recheckHover() {
+    const el = root.current;
+    const point = lastPointer.current;
+    if (!el || !point || pointerOutsideRect(point.x, point.y, el.getBoundingClientRect())) {
+      leaveHover();
+    }
+  }
 
   async function load() {
     try {
@@ -76,23 +109,61 @@ export function Companion() {
   }, [hovering]);
 
   useEffect(() => {
-    const clearHover = () => setHovering(false);
+    if (!hovering) return;
+    let cancelled = false;
+    const poll = async () => {
+      if (cancelled || !hoveringRef.current) return;
+      try {
+        const win = getCurrentWindow();
+        const [cursor, origin, size] = await Promise.all([
+          cursorPosition(),
+          win.outerPosition(),
+          win.outerSize(),
+        ]);
+        if (cancelled || !hoveringRef.current) return;
+        if (cursorOutsideWindow(cursor, origin, size)) leaveHover();
+      } catch {
+        const point = lastPointer.current;
+        if (!point || Date.now() - point.at >= 1500) leaveHover();
+      }
+    };
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [hovering]);
+
+  useEffect(() => {
+    const clearHover = () => leaveHover();
     const onVisibility = () => {
       if (document.visibilityState !== "visible") clearHover();
     };
     const onPointerMove = (event: PointerEvent) => {
-      const el = root.current;
-      if (!el) return;
-      if (pointerOutsideRect(event.clientX, event.clientY, el.getBoundingClientRect())) {
-        clearHover();
-      }
+      notePointer(event.clientX, event.clientY);
     };
-    window.addEventListener("blur", clearHover);
+    const onBlur = () => {
+      const el = root.current;
+      const point = lastPointer.current;
+      // Keep hover only if a very recent pointer sample was still inside.
+      if (
+        el &&
+        point &&
+        Date.now() - point.at <= 100 &&
+        !pointerOutsideRect(point.x, point.y, el.getBoundingClientRect())
+      ) {
+        return;
+      }
+      clearHover();
+    };
+    window.addEventListener("blur", onBlur);
     document.addEventListener("mouseleave", clearHover);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pointermove", onPointerMove);
     return () => {
-      window.removeEventListener("blur", clearHover);
+      window.removeEventListener("blur", onBlur);
       document.removeEventListener("mouseleave", clearHover);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointermove", onPointerMove);
@@ -115,6 +186,9 @@ export function Companion() {
   const overflowing = stripTextOverflows(textWidth, masked, stripHeight, stripMaxWidth);
   const showHint = Boolean(flags && !flags.hintShown && !masked);
   const runMarquee = marqueeEnabled(overflowing, hovering, reducedMotion) && !marqueeSpent;
+  const companionClass = ["companion", masked ? "masked" : "", hovering ? "hovering" : ""]
+    .filter(Boolean)
+    .join(" ");
 
   useLayoutEffect(() => {
     const el = words.current;
@@ -125,7 +199,9 @@ export function Companion() {
 
   useEffect(() => {
     if (!flags) return;
-    void api.setCompanionSize(width, stripWindowHeight(stripHeight, showHint));
+    void api.setCompanionSize(width, stripWindowHeight(stripHeight, showHint)).finally(() => {
+      recheckHover();
+    });
   }, [flags, width, showHint, stripHeight]);
 
   useEffect(() => {
@@ -180,7 +256,7 @@ export function Companion() {
   return (
     <div
       ref={root}
-      className={masked ? "companion masked" : "companion"}
+      className={companionClass}
       style={{
         ["--strip-height" as string]: `${stripHeight}px`,
         ["--strip-scale" as string]: String(scale),
@@ -191,11 +267,9 @@ export function Companion() {
       }}
       tabIndex={0}
       onPointerDown={onPointerDown}
-      onPointerEnter={() => {
-        setHovering(true);
-        setMarqueeSpent(false);
-      }}
-      onPointerLeave={() => setHovering(false)}
+      onPointerEnter={(event) => notePointer(event.clientX, event.clientY)}
+      onPointerMove={(event) => notePointer(event.clientX, event.clientY)}
+      onPointerLeave={() => leaveHover()}
       onMouseDown={(event) => {
         if (event.detail > 1) event.preventDefault();
       }}
@@ -222,7 +296,9 @@ export function Companion() {
         </div>
         <button
           ref={words}
-          className={runMarquee ? "words marquee" : "words"}
+          className={["words", overflowing ? "overflow" : "", runMarquee ? "marquee" : ""]
+            .filter(Boolean)
+            .join(" ")}
           title={overflowing && reducedMotion ? title : undefined}
           onClick={() => void api.openDay()}
           onMouseDown={(event) => {
