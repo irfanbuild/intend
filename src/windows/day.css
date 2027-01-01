@@ -121,7 +121,7 @@ html[data-palette="original"] .art {
 .dialog {
   position: absolute;
   inset: 0;
-  background: rgba(41, 60, 78, 0.28);
+  background: var(--overlay);
   background: color-mix(in srgb, var(--ink) 28%, transparent);
   display: flex;
   align-items: center;

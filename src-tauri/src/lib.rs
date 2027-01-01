@@ -56,6 +56,8 @@ pub fn run() {
     let background_on_start = desktop::wants_background(&args);
     let startup_id_on_start = desktop::startup_id_from_args(&args).or(env_startup_id);
 
+    let primed = std::thread::spawn(scheme::prime_cache);
+
     let builder =
         tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             let capture = desktop::wants_capture(&argv);
@@ -108,6 +110,7 @@ pub fn run() {
             }
             let flag_store = FlagStore::new(&dir);
             let flags = flag_store.load();
+            let _ = primed.join();
             app.manage(AppState {
                 store,
                 flags: Arc::new(Mutex::new(flags)),
@@ -128,7 +131,7 @@ pub fn run() {
                 startup_id_on_start.as_deref(),
             )?;
             desktop::start_day_watch(app.handle().clone());
-            scheme::start_watch(app.handle().clone());
+            scheme::sync_watch(app.handle().clone());
             #[cfg(not(target_os = "linux"))]
             {
                 let _ = shortcut::register_native(app.handle());
@@ -174,13 +177,15 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while building Intend")
-        .run(|app, event| {
-            if let RunEvent::ExitRequested { api, code, .. } = event {
+        .run(|app, event| match event {
+            RunEvent::ExitRequested { api, code, .. } => {
                 if code.is_none() {
                     api.prevent_exit();
                     let _ = app;
                 }
             }
+            RunEvent::Exit => scheme::stop_watch(),
+            _ => {}
         });
 }
 

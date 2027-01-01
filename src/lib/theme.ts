@@ -168,6 +168,15 @@ function paint() {
   root.style.setProperty("--switch-off", tokens.switchOff);
   root.style.setProperty("--switch-knob", resolved === "dark" ? tokens.ink : "#ffffff");
   root.style.setProperty("--danger", resolved === "dark" ? "#e8a09a" : "#9a4844");
+  root.style.setProperty("--card-shadow", hexAlpha(tokens.ink, 0.12));
+  root.style.setProperty("--overlay", hexAlpha(tokens.ink, 0.28));
+}
+
+function hexAlpha(hex: string, alpha: number): string {
+  const red = Number.parseInt(hex.slice(1, 3), 16);
+  const green = Number.parseInt(hex.slice(3, 5), 16);
+  const blue = Number.parseInt(hex.slice(5, 7), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
 }
 
 function ensureMediaListener() {

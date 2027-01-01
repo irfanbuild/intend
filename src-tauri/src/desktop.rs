@@ -642,6 +642,7 @@ pub fn quit_with_flush(app: &AppHandle) {
         }
         let _ = state.flush.wait(&expected, Duration::from_millis(800));
         wait_for_pending_writes(&state.store);
+        crate::scheme::stop_watch();
         handle.exit(0);
     });
 }
@@ -1398,14 +1399,20 @@ pub fn paper_color_for(
     }
 }
 
-fn prefers_dark_theme(app: &AppHandle) -> bool {
+fn prefers_dark_for_scheme(app: &AppHandle, scheme: &str) -> bool {
     #[cfg(target_os = "linux")]
     {
         let _ = app;
-        crate::scheme::prefers_dark()
+        scheme == crate::scheme::SCHEME_DARK
     }
     #[cfg(not(target_os = "linux"))]
     {
+        if scheme == crate::scheme::SCHEME_DARK {
+            return true;
+        }
+        if scheme == crate::scheme::SCHEME_LIGHT {
+            return false;
+        }
         for label in ["preferences", "day", "companion", "capture"] {
             if let Some(window) = app.get_webview_window(label) {
                 if let Ok(theme) = window.theme() {
@@ -1419,23 +1426,38 @@ fn prefers_dark_theme(app: &AppHandle) -> bool {
 
 fn boot_script(app: &AppHandle) -> String {
     let flags = app.state::<AppState>().flags.lock().expect("flags").clone();
-    let scheme = crate::scheme::ui_scheme();
+    let scheme = crate::scheme::cached_scheme();
+    let palette = serde_json::to_string(&flags.palette).unwrap_or_else(|_| "\"blue\"".into());
+    let appearance =
+        serde_json::to_string(&flags.appearance).unwrap_or_else(|_| "\"system\"".into());
+    let scheme = serde_json::to_string(&scheme).unwrap_or_else(|_| "\"\"".into());
     format!(
-        "window.__intendBoot={{palette:{:?},appearance:{:?},systemScheme:{:?}}};",
-        flags.palette, flags.appearance, scheme
+        "window.__intendBoot={{palette:{palette},appearance:{appearance},systemScheme:{scheme}}};"
     )
 }
 
 fn paper_color_for_active_palette(app: &AppHandle) -> tauri::window::Color {
+    paper_color_for_scheme(app, &crate::scheme::cached_scheme())
+}
+
+fn paper_color_for_scheme(app: &AppHandle, scheme: &str) -> tauri::window::Color {
     let flags = app.state::<AppState>().flags.lock().expect("flags").clone();
-    paper_color_for(&flags.palette, &flags.appearance, prefers_dark_theme(app))
+    paper_color_for(
+        &flags.palette,
+        &flags.appearance,
+        prefers_dark_for_scheme(app, scheme),
+    )
 }
 
 pub fn apply_opaque_paper(app: &AppHandle) {
+    apply_opaque_paper_for(app, &crate::scheme::cached_scheme());
+}
+
+pub fn apply_opaque_paper_for(app: &AppHandle, scheme: &str) {
     if session::capture_transparency_enabled(session::rgba_visual_available()) {
         return;
     }
-    let color = paper_color_for_active_palette(app);
+    let color = paper_color_for_scheme(app, scheme);
     for label in ["companion", "capture", "day", "preferences"] {
         if let Some(window) = app.get_webview_window(label) {
             let _ = window.set_background_color(Some(color));

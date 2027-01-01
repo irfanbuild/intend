@@ -114,5 +114,13 @@
   root.style.setProperty("--switch-off", chosen.switchOff);
   root.style.setProperty("--switch-knob", dark ? chosen.ink : "#ffffff");
   root.style.setProperty("--danger", dark ? "#e8a09a" : "#9a4844");
+  root.style.setProperty("--card-shadow", hexAlpha(chosen.ink, 0.12));
+  root.style.setProperty("--overlay", hexAlpha(chosen.ink, 0.28));
   root.style.background = chosen.paper;
+  function hexAlpha(hex, alpha) {
+    var red = parseInt(hex.slice(1, 3), 16);
+    var green = parseInt(hex.slice(3, 5), 16);
+    var blue = parseInt(hex.slice(5, 7), 16);
+    return "rgba(" + red + ", " + green + ", " + blue + ", " + alpha + ")";
+  }
 })();

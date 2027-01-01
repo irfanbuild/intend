@@ -13,6 +13,8 @@
   --switch-off: #bccbd7;
   --switch-knob: #ffffff;
   --danger: #9a4844;
+  --card-shadow: rgba(41, 60, 78, 0.12);
+  --overlay: rgba(41, 60, 78, 0.28);
   --sans: "Segoe UI", "Ubuntu", "Cantarell", "Noto Sans", sans-serif;
   --serif: "Liberation Serif", "Nimbus Roman", "Times New Roman", serif;
   color-scheme: light;

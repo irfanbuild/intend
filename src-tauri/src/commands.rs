@@ -242,7 +242,7 @@ pub fn get_flags(state: State<AppState>) -> Flags {
 }
 
 fn ui_flags(mut flags: Flags) -> Flags {
-    flags.system_scheme = crate::scheme::ui_scheme();
+    flags.system_scheme = crate::scheme::cached_scheme();
     flags
 }
 
@@ -351,6 +351,7 @@ pub fn set_appearance(app: AppHandle, state: State<AppState>, appearance: String
     };
     emit_changed(&app);
     crate::desktop::apply_opaque_paper(&app);
+    crate::scheme::sync_watch(app);
     Ok(flags)
 }
 
