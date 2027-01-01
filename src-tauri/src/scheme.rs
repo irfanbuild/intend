@@ -138,9 +138,13 @@ mod watch {
                 gdbus_quick_exits = 0;
                 continue;
             }
-            apply_scheme_change(&app, scheme);
+            if let Some(scheme) = scheme {
+                apply_scheme_change(&app, scheme);
+            }
             let died_during_prime = matches!(child.try_wait(), Ok(Some(_)));
             read_monitor_lines(&app, &mut child, backend);
+            // The reader can stop on a non-UTF-8 line while the child lives on; end it so wait() returns.
+            let _ = child.kill();
             let _ = child.wait();
             let lived = spawned_at.elapsed();
             if backend == Backend::Gdbus && (died_during_prime || lived < QUICK_EXIT) {
@@ -236,11 +240,12 @@ mod watch {
         });
     }
 
-    fn read_scheme() -> (String, bool) {
+    // None means the read failed: keep the cached scheme rather than overwrite it with unknown.
+    fn read_scheme() -> (Option<String>, bool) {
         if let Some(value) = portal_color_scheme() {
-            (scheme_from_portal_value(value), true)
+            (Some(scheme_from_portal_value(value)), true)
         } else {
-            (gsettings_scheme().unwrap_or_default(), false)
+            (gsettings_scheme(), false)
         }
     }
 
