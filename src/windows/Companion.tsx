@@ -16,6 +16,7 @@ import {
   stripChromeWidth,
   stripMarkSize,
   stripPenSize,
+  stripHoverShiftPx,
   stripScale,
   stripTextOverflows,
   stripTextSize,
@@ -36,6 +37,29 @@ export function Companion() {
   const suppressClick = useRef({ suppressClick: false });
   const words = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const hoveringRef = useRef(false);
+  const lastPointer = useRef<{ x: number; y: number } | null>(null);
+
+  function enterHover() {
+    if (hoveringRef.current) return;
+    hoveringRef.current = true;
+    setHovering(true);
+    setMarqueeSpent(false);
+  }
+
+  function leaveHover() {
+    if (!hoveringRef.current) return;
+    hoveringRef.current = false;
+    setHovering(false);
+  }
+
+  function notePointer(clientX: number, clientY: number) {
+    lastPointer.current = { x: clientX, y: clientY };
+    const el = root.current;
+    if (!el) return;
+    if (pointerOutsideRect(clientX, clientY, el.getBoundingClientRect())) leaveHover();
+    else enterHover();
+  }
 
   async function load() {
     try {
@@ -76,26 +100,34 @@ export function Companion() {
   }, [hovering]);
 
   useEffect(() => {
-    const clearHover = () => setHovering(false);
+    const clearHover = () => leaveHover();
     const onVisibility = () => {
       if (document.visibilityState !== "visible") clearHover();
     };
-    const onPointerMove = (event: PointerEvent) => {
-      const el = root.current;
-      if (!el) return;
-      if (pointerOutsideRect(event.clientX, event.clientY, el.getBoundingClientRect())) {
-        clearHover();
-      }
+    const onPointerMove = (event: MouseEvent) => {
+      notePointer(event.clientX, event.clientY);
     };
-    window.addEventListener("blur", clearHover);
+    const onBlur = () => {
+      const el = root.current;
+      const point = lastPointer.current;
+      // Keep-above strips stay unfocused. A blur must not wipe hover while the
+      // pointer is still over the card; only leave when we know it is outside.
+      if (el && point && !pointerOutsideRect(point.x, point.y, el.getBoundingClientRect())) {
+        return;
+      }
+      clearHover();
+    };
+    window.addEventListener("blur", onBlur);
     document.addEventListener("mouseleave", clearHover);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("mousemove", onPointerMove);
     return () => {
-      window.removeEventListener("blur", clearHover);
+      window.removeEventListener("blur", onBlur);
       document.removeEventListener("mouseleave", clearHover);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("mousemove", onPointerMove);
     };
   }, []);
 
@@ -115,6 +147,10 @@ export function Companion() {
   const overflowing = stripTextOverflows(textWidth, masked, stripHeight, stripMaxWidth);
   const showHint = Boolean(flags && !flags.hintShown && !masked);
   const runMarquee = marqueeEnabled(overflowing, hovering, reducedMotion) && !marqueeSpent;
+  const hoverShift = stripHoverShiftPx(overflowing, hovering, reducedMotion);
+  const companionClass = ["companion", masked ? "masked" : "", hovering ? "hovering" : ""]
+    .filter(Boolean)
+    .join(" ");
 
   useLayoutEffect(() => {
     const el = words.current;
@@ -180,7 +216,7 @@ export function Companion() {
   return (
     <div
       ref={root}
-      className={masked ? "companion masked" : "companion"}
+      className={companionClass}
       style={{
         ["--strip-height" as string]: `${stripHeight}px`,
         ["--strip-scale" as string]: String(scale),
@@ -191,11 +227,11 @@ export function Companion() {
       }}
       tabIndex={0}
       onPointerDown={onPointerDown}
-      onPointerEnter={() => {
-        setHovering(true);
-        setMarqueeSpent(false);
-      }}
-      onPointerLeave={() => setHovering(false)}
+      onPointerEnter={(event) => notePointer(event.clientX, event.clientY)}
+      onPointerLeave={() => leaveHover()}
+      onMouseEnter={(event) => notePointer(event.clientX, event.clientY)}
+      onMouseLeave={() => leaveHover()}
+      onMouseMove={(event) => notePointer(event.clientX, event.clientY)}
       onMouseDown={(event) => {
         if (event.detail > 1) event.preventDefault();
       }}
@@ -222,7 +258,9 @@ export function Companion() {
         </div>
         <button
           ref={words}
-          className={runMarquee ? "words marquee" : "words"}
+          className={["words", overflowing ? "overflow" : "", runMarquee ? "marquee" : ""]
+            .filter(Boolean)
+            .join(" ")}
           title={overflowing && reducedMotion ? title : undefined}
           onClick={() => void api.openDay()}
           onMouseDown={(event) => {
@@ -235,7 +273,9 @@ export function Companion() {
               style={
                 overflowing
                   ? { ["--marquee-shift" as string]: `${Math.max(0, Math.ceil(textWidth - (width - chrome)))}px` }
-                  : undefined
+                  : hoverShift
+                    ? { transform: `translateX(${hoverShift}px)` }
+                    : undefined
               }
               onAnimationEnd={() => setMarqueeSpent(true)}
             >

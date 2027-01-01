@@ -91,9 +91,20 @@ export function stripTextOverflows(
 }
 
 export const MARQUEE_ITERATIONS = 2;
+/** Calm hover cue when the sentence already fits and the marquee stays off. */
+export const STRIP_HOVER_SHIFT_PX = 3;
 
 export function marqueeEnabled(overflowing: boolean, hovering: boolean, reducedMotion: boolean): boolean {
   return overflowing && hovering && !reducedMotion;
+}
+
+export function stripHoverShiftPx(
+  overflowing: boolean,
+  hovering: boolean,
+  reducedMotion: boolean,
+): number {
+  if (!hovering || overflowing || reducedMotion) return 0;
+  return STRIP_HOVER_SHIFT_PX;
 }
 
 export function pointerOutsideRect(

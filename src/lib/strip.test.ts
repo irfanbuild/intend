@@ -5,6 +5,8 @@ import {
   MARQUEE_ITERATIONS,
   marqueeEnabled,
   pointerOutsideRect,
+  STRIP_HOVER_SHIFT_PX,
+  stripHoverShiftPx,
   STRIP_HEIGHT_MAX,
   STRIP_HEIGHT_MIN,
   STRIP_HEIGHT_REGULAR,
@@ -111,6 +113,20 @@ describe("strip overflow and marquee", () => {
     expect(marqueeEnabled(true, false, false)).toBe(false);
     expect(marqueeEnabled(true, true, true)).toBe(false);
     expect(marqueeEnabled(false, true, false)).toBe(false);
+  });
+
+  it("nudges fitting text a few pixels on hover", () => {
+    expect(STRIP_HOVER_SHIFT_PX).toBe(3);
+    expect(stripHoverShiftPx(false, true, false)).toBe(3);
+    expect(stripHoverShiftPx(false, false, false)).toBe(0);
+    expect(stripHoverShiftPx(true, true, false)).toBe(0);
+    expect(stripHoverShiftPx(false, true, true)).toBe(0);
+  });
+
+  it("keeps a sentence that fits the grown strip from overflowing", () => {
+    expect(stripWidthForMeasuredText(200, false)).toBe(325);
+    expect(stripTextOverflows(200, false)).toBe(false);
+    expect(stripTextOverflows(435, false)).toBe(false);
   });
 
   it("treats a pointer outside the strip box as not hovering", () => {
