@@ -106,6 +106,20 @@ export function pointerOutsideRect(
   return clientX < rect.left || clientX >= rect.right || clientY < rect.top || clientY >= rect.bottom;
 }
 
+/** Cursor and window box are physical pixels from the Tauri window APIs. */
+export function cursorOutsideWindow(
+  cursor: { x: number; y: number },
+  origin: { x: number; y: number },
+  size: { width: number; height: number },
+): boolean {
+  return pointerOutsideRect(cursor.x, cursor.y, {
+    left: origin.x,
+    right: origin.x + size.width,
+    top: origin.y,
+    bottom: origin.y + size.height,
+  });
+}
+
 export function measureSentenceWidth(text: string, font: string): number {
   if (typeof document === "undefined") return text.length * 8.55;
   const canvas = document.createElement("canvas");

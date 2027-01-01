@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { cursorPosition, getCurrentWindow } from "@tauri-apps/api/window";
 import { api, onChanged, onFlush, type Flags, type Snapshot } from "../api";
 import { copy } from "../copy";
 import { beginStripPointer, consumeStripClick, markStripDragStarted, pastDragThreshold } from "../lib/drag";
 import {
   clampStripHeight,
   clampStripMaxWidth,
+  cursorOutsideWindow,
   MARQUEE_ITERATIONS,
   marqueeEnabled,
   measureSentenceWidth,
@@ -105,6 +106,34 @@ export function Companion() {
 
   useEffect(() => {
     if (!hovering) setMarqueeSpent(false);
+  }, [hovering]);
+
+  useEffect(() => {
+    if (!hovering) return;
+    let cancelled = false;
+    const poll = async () => {
+      if (cancelled || !hoveringRef.current) return;
+      try {
+        const win = getCurrentWindow();
+        const [cursor, origin, size] = await Promise.all([
+          cursorPosition(),
+          win.outerPosition(),
+          win.outerSize(),
+        ]);
+        if (cancelled || !hoveringRef.current) return;
+        if (cursorOutsideWindow(cursor, origin, size)) leaveHover();
+      } catch {
+        const point = lastPointer.current;
+        if (!point || Date.now() - point.at >= 1500) leaveHover();
+      }
+    };
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, [hovering]);
 
   useEffect(() => {
@@ -239,6 +268,7 @@ export function Companion() {
       tabIndex={0}
       onPointerDown={onPointerDown}
       onPointerEnter={(event) => notePointer(event.clientX, event.clientY)}
+      onPointerMove={(event) => notePointer(event.clientX, event.clientY)}
       onPointerLeave={() => leaveHover()}
       onMouseDown={(event) => {
         if (event.detail > 1) event.preventDefault();

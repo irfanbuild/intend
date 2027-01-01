@@ -4,6 +4,7 @@ import {
   clampStripMaxWidth,
   MARQUEE_ITERATIONS,
   marqueeEnabled,
+  cursorOutsideWindow,
   pointerOutsideRect,
   STRIP_HOVER_SHIFT_PX,
   STRIP_HEIGHT_MAX,
@@ -135,5 +136,15 @@ describe("strip overflow and marquee", () => {
     expect(pointerOutsideRect(110, 40, rect)).toBe(true);
     expect(pointerOutsideRect(50, 80, rect)).toBe(true);
     expect(pointerOutsideRect(50, 81, rect)).toBe(true);
+  });
+
+  it("treats a physical cursor outside the window box as not hovering", () => {
+    const origin = { x: 100, y: 40 };
+    const size = { width: 240, height: 60 };
+    expect(cursorOutsideWindow({ x: 120, y: 50 }, origin, size)).toBe(false);
+    expect(cursorOutsideWindow({ x: 100, y: 40 }, origin, size)).toBe(false);
+    expect(cursorOutsideWindow({ x: 340, y: 50 }, origin, size)).toBe(true);
+    expect(cursorOutsideWindow({ x: 120, y: 100 }, origin, size)).toBe(true);
+    expect(cursorOutsideWindow({ x: 99, y: 50 }, origin, size)).toBe(true);
   });
 });

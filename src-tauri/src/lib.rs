@@ -219,6 +219,15 @@ mod acl_tests {
         assert!(companion
             .iter()
             .any(|perm| perm == "core:window:allow-start-dragging"));
+        assert!(companion
+            .iter()
+            .any(|perm| perm == "core:window:allow-cursor-position"));
+        assert!(companion
+            .iter()
+            .any(|perm| perm == "core:window:allow-outer-position"));
+        assert!(companion
+            .iter()
+            .any(|perm| perm == "core:window:allow-outer-size"));
         assert!(!companion.iter().any(|perm| perm == "allow-commit-thought"));
         assert!(!companion.iter().any(|perm| perm == "allow-delete-day"));
 
@@ -226,6 +235,9 @@ mod acl_tests {
         assert!(capture.iter().any(|perm| perm == "allow-commit-thought"));
         assert!(!capture.iter().any(|perm| perm == "allow-delete-day"));
         assert!(!capture.iter().any(|perm| perm == "allow-set-intention"));
+        assert!(!capture
+            .iter()
+            .any(|perm| perm == "core:window:allow-cursor-position"));
 
         let day = permissions("day");
         assert!(day.iter().any(|perm| perm == "allow-delete-day"));
@@ -240,6 +252,9 @@ mod acl_tests {
         assert!(day.iter().any(|perm| perm == "allow-open-preferences"));
         assert!(!day.iter().any(|perm| perm == "allow-set-palette"));
         assert!(!day.iter().any(|perm| perm == "allow-set-appearance"));
+        assert!(!day
+            .iter()
+            .any(|perm| perm == "core:window:allow-cursor-position"));
 
         let prefs = permissions("preferences");
         assert!(prefs.iter().any(|perm| perm == "allow-set-palette"));
@@ -253,6 +268,9 @@ mod acl_tests {
             .any(|perm| perm == "allow-setup-capture-shortcut"));
         assert!(!prefs.iter().any(|perm| perm == "allow-commit-thought"));
         assert!(!prefs.iter().any(|perm| perm == "allow-delete-day"));
+        assert!(!prefs
+            .iter()
+            .any(|perm| perm == "core:window:allow-cursor-position"));
         assert!(prefs
             .iter()
             .any(|perm| perm == "core:window:allow-start-dragging"));
