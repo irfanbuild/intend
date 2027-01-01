@@ -135,3 +135,90 @@ body { background: transparent; }
 .companion.masked .words {
   flex: 1;
 }
+.companion.checkin.hovering {
+  background: var(--paper);
+  border-color: var(--hairline);
+  box-shadow: none;
+}
+.companion.checkin.hovering .mark .sun {
+  fill: var(--clay);
+  opacity: 0.92;
+  filter: none;
+}
+.companion.checkin.hovering .words:not(.marquee):not(.overflow) .words-track {
+  left: 0;
+}
+.companion.checkin.hovering .pen {
+  background: transparent;
+}
+.checkin-panel {
+  padding: 0 calc(12px * var(--strip-scale)) 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.checkin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.checkin-label {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+.checkin-sentence {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--strip-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.checkin-chips {
+  display: flex;
+  gap: 6px;
+}
+.checkin-chips button {
+  flex: 1;
+  min-height: 28px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 12px;
+  padding: 0 8px;
+}
+.checkin-note {
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 4px 8px;
+}
+.checkin-ring {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--hairline);
+  border-top-color: var(--action);
+  flex: none;
+  animation: checkin-ring 20s linear forwards;
+}
+.checkin-ring.still {
+  animation: none;
+  border-top-color: var(--hairline);
+}
+@keyframes checkin-ring {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkin-ring {
+    animation: none;
+  }
+}

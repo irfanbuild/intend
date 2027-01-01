@@ -215,6 +215,60 @@ export function Preferences() {
 
       <hr className="hairline" />
       <fieldset className="prefs-palette">
+        <legend>{copy.checkIn}</legend>
+        <label className="prefs-row">
+          <span>{copy.checkIn}</span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={flags.checkIn}
+            onChange={(event) => {
+              void api.setCheckIn(event.target.checked).then(load).catch(() => undefined);
+            }}
+          />
+        </label>
+        <label className="prefs-row">
+          <span>{copy.checkInEvery}</span>
+          <select
+            className="prefs-select"
+            value={flags.checkInEvery}
+            onChange={(event) => {
+              void api.setCheckInEvery(Number(event.target.value)).then(load).catch(() => undefined);
+            }}
+          >
+            {[45, 60, 90, 120].map((minutes) => (
+              <option key={minutes} value={minutes}>
+                {minutes} {copy.checkInEveryMin}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="prefs-row">
+          <span>{copy.quietStart}</span>
+          <input
+            className="prefs-time"
+            type="time"
+            value={flags.quietStart}
+            onChange={(event) => {
+              void api.setQuietHours(event.target.value, flags.quietEnd).then(load).catch(() => undefined);
+            }}
+          />
+        </label>
+        <label className="prefs-row">
+          <span>{copy.quietEnd}</span>
+          <input
+            className="prefs-time"
+            type="time"
+            value={flags.quietEnd}
+            onChange={(event) => {
+              void api.setQuietHours(flags.quietStart, event.target.value).then(load).catch(() => undefined);
+            }}
+          />
+        </label>
+      </fieldset>
+
+      <hr className="hairline" />
+      <fieldset className="prefs-palette">
         <legend>{copy.stripSize}</legend>
         <p className="prefs-sub">{copy.stripHeight}</p>
         {(

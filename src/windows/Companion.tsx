@@ -1,8 +1,18 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cursorPosition, getCurrentWindow } from "@tauri-apps/api/window";
-import { api, onChanged, onFlush, type Flags, type Snapshot } from "../api";
+import { api, onChanged, onCheckIn, onCheckInEnd, onFlush, type Flags, type Snapshot } from "../api";
 import { copy } from "../copy";
+import {
+  answerFromKey,
+  CHECKIN_TIMEOUT_MS,
+  checkinWindowHeight,
+  stillWithItLabel,
+  trimmedNote,
+  type CheckInAnswer,
+  type CheckInPhase,
+} from "../lib/checkin";
 import { beginStripPointer, consumeStripClick, markStripDragStarted, pastDragThreshold } from "../lib/drag";
+import { isComposingKey } from "../lib/keys";
 import {
   clampStripHeight,
   clampStripMaxWidth,
@@ -21,7 +31,6 @@ import {
   stripTextOverflows,
   stripTextSize,
   stripWidthForMeasuredText,
-  stripWindowHeight,
 } from "../lib/strip";
 import { applyTheme } from "../lib/theme";
 import { Mark } from "../Mark";
@@ -34,11 +43,18 @@ export function Companion() {
   const [marqueeSpent, setMarqueeSpent] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
   const [textWidth, setTextWidth] = useState(0);
+  const [phase, setPhase] = useState<CheckInPhase | null>(null);
+  const [clock, setClock] = useState("");
+  const [note, setNote] = useState("");
   const suppressClick = useRef({ suppressClick: false });
   const words = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const noteField = useRef<HTMLInputElement>(null);
   const hoveringRef = useRef(false);
   const lastPointer = useRef<{ x: number; y: number; at: number } | null>(null);
+  const phaseRef = useRef<CheckInPhase | null>(null);
+  const checkInIdRef = useRef<string | null>(null);
+  const answering = useRef(false);
 
   function enterHover() {
     if (hoveringRef.current) return;
@@ -70,6 +86,56 @@ export function Companion() {
     }
   }
 
+  function setCheckPhase(next: CheckInPhase | null) {
+    phaseRef.current = next;
+    setPhase(next);
+  }
+
+  async function collapseCheckIn() {
+    answering.current = false;
+    checkInIdRef.current = null;
+    setNote("");
+    setCheckPhase(null);
+    try {
+      await api.finishCheckIn();
+    } catch {
+      // The strip still returns to its normal size on the next flags pass.
+    }
+  }
+
+  async function answerCheckIn(answer: CheckInAnswer) {
+    if (phaseRef.current !== "ask" || answering.current) return;
+    answering.current = true;
+    try {
+      const recorded = await api.recordCheckIn(answer);
+      checkInIdRef.current = recorded.id;
+      if (answer === "drifted") {
+        answering.current = false;
+        setNote("");
+        setCheckPhase("note");
+        return;
+      }
+      await collapseCheckIn();
+    } catch {
+      answering.current = false;
+    }
+  }
+
+  async function saveNote(skip: boolean) {
+    if (phaseRef.current !== "note" || answering.current) return;
+    answering.current = true;
+    const id = checkInIdRef.current;
+    const text = trimmedNote(note);
+    try {
+      if (!skip && id && text) {
+        await api.attachCheckInNote(id, text);
+      }
+      await collapseCheckIn();
+    } catch {
+      answering.current = false;
+    }
+  }
+
   async function load() {
     try {
       // Read both before rendering so a masked strip never shows the sentence, even for a frame.
@@ -88,6 +154,16 @@ export function Companion() {
     const unlistenFlush = onFlush(() => {
       void api.flushAck();
     });
+    const unlistenCheckIn = onCheckIn((event) => {
+      answering.current = false;
+      checkInIdRef.current = null;
+      setNote("");
+      setClock(event.clock);
+      setCheckPhase("ask");
+    });
+    const unlistenCheckInEnd = onCheckInEnd(() => {
+      void collapseCheckIn();
+    });
     const onFocus = () => void load();
     const blockSelect = (event: Event) => event.preventDefault();
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -98,11 +174,26 @@ export function Companion() {
     return () => {
       void unlisten.then((fn) => fn());
       void unlistenFlush.then((fn) => fn());
+      void unlistenCheckIn.then((fn) => fn());
+      void unlistenCheckInEnd.then((fn) => fn());
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("selectstart", blockSelect);
       motion.removeEventListener("change", onMotion);
     };
   }, []);
+
+  useEffect(() => {
+    if (!phase) return;
+    const timer = window.setTimeout(() => {
+      if (phaseRef.current === "ask") void answerCheckIn("later");
+      else if (phaseRef.current === "note") void saveNote(true);
+    }, CHECKIN_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase, note]);
+
+  useEffect(() => {
+    if (phase === "note") noteField.current?.focus();
+  }, [phase]);
 
   useEffect(() => {
     if (!hovering) setMarqueeSpent(false);
@@ -184,9 +275,16 @@ export function Companion() {
     [textWidth, masked, stripHeight, stripMaxWidth],
   );
   const overflowing = stripTextOverflows(textWidth, masked, stripHeight, stripMaxWidth);
-  const showHint = Boolean(flags && !flags.hintShown && !masked);
-  const runMarquee = marqueeEnabled(overflowing, hovering, reducedMotion) && !marqueeSpent;
-  const companionClass = ["companion", masked ? "masked" : "", hovering ? "hovering" : ""]
+  const checkingIn = phase !== null && !masked;
+  const showHint = Boolean(flags && !flags.hintShown && !masked && !checkingIn);
+  const runMarquee =
+    marqueeEnabled(overflowing, hovering, reducedMotion) && !marqueeSpent && !checkingIn;
+  const companionClass = [
+    "companion",
+    masked ? "masked" : "",
+    hovering ? "hovering" : "",
+    checkingIn ? "checkin" : "",
+  ]
     .filter(Boolean)
     .join(" ");
 
@@ -199,10 +297,10 @@ export function Companion() {
 
   useEffect(() => {
     if (!flags) return;
-    void api.setCompanionSize(width, stripWindowHeight(stripHeight, showHint)).finally(() => {
+    void api.setCompanionSize(width, checkinWindowHeight(stripHeight, showHint, checkingIn)).finally(() => {
       recheckHover();
     });
-  }, [flags, width, showHint, stripHeight]);
+  }, [flags, width, showHint, stripHeight, checkingIn]);
 
   useEffect(() => {
     if (!flags || flags.hintShown) return;
@@ -234,6 +332,8 @@ export function Companion() {
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     beginStripPointer(suppressClick.current);
     if (event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("button, input")) return;
     const startX = event.screenX;
     const startY = event.screenY;
     const onMove = (move: PointerEvent) => {
@@ -287,7 +387,13 @@ export function Companion() {
         if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
           event.preventDefault();
           openMenu();
+          return;
         }
+        if (phase !== "ask" || isComposingKey(event)) return;
+        const answer = answerFromKey(event.key);
+        if (!answer) return;
+        event.preventDefault();
+        void answerCheckIn(answer);
       }}
     >
       <div className="strip">
@@ -325,6 +431,53 @@ export function Companion() {
           </button>
         )}
       </div>
+      {checkingIn && phase === "ask" ? (
+        <div className="checkin-panel">
+          <div className="checkin-head">
+            <span className="checkin-label">{stillWithItLabel(clock)}</span>
+            <span
+              className={["checkin-ring", reducedMotion ? "still" : ""].filter(Boolean).join(" ")}
+              aria-hidden="true"
+            />
+          </div>
+          <p className="checkin-sentence">{snap.stripIntention}</p>
+          <div className="checkin-chips">
+            <button type="button" onClick={() => void answerCheckIn("held")}>
+              [1] {copy.heldIt}
+            </button>
+            <button type="button" onClick={() => void answerCheckIn("drifted")}>
+              [2] {copy.drifted}
+            </button>
+            <button type="button" onClick={() => void answerCheckIn("later")}>
+              [3] {copy.later}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {checkingIn && phase === "note" ? (
+        <div className="checkin-panel">
+          <label className="checkin-label" htmlFor="checkin-note">
+            {copy.whatPulledYou}
+          </label>
+          <input
+            id="checkin-note"
+            ref={noteField}
+            className="checkin-note"
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            onKeyDown={(event) => {
+              if (isComposingKey(event)) return;
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void saveNote(false);
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                void saveNote(true);
+              }
+            }}
+          />
+        </div>
+      ) : null}
       {showHint ? <div className="hint">{copy.hint}</div> : null}
     </div>
   );
