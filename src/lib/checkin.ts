@@ -28,8 +28,13 @@ export function isQuietHhmm(value: string): boolean {
 }
 
 export function trimmedNote(value: string): string {
-  return value
-    .replace(/[\u2028\u2029\u0085]/g, " ")
-    .trim()
-    .slice(0, CHECKIN_NOTE_MAX);
+  // Count code points so the cap never splits an emoji into a lone surrogate.
+  const clean = Array.from(value)
+    .map((ch) => {
+      const code = ch.codePointAt(0) ?? 0;
+      return code < 0x20 || code === 0x7f || code === 0x85 || code === 0x2028 || code === 0x2029 ? " " : ch;
+    })
+    .join("")
+    .trim();
+  return Array.from(clean).slice(0, CHECKIN_NOTE_MAX).join("").trim();
 }

@@ -20,6 +20,7 @@ use uuid::Uuid;
 pub const LATE_GRACE_MS: i64 = 10 * 60 * 1000;
 pub const SHOW_ACK: Duration = Duration::from_secs(5);
 pub const ASK_TIMEOUT: Duration = Duration::from_secs(25);
+const NOTE_GRACE: Duration = Duration::from_secs(120);
 const IDLE_WAIT: Duration = Duration::from_secs(45);
 const CHECKIN_SECS_MIN: i64 = 10;
 const CHECKIN_SECS_MAX: i64 = 86_400;
@@ -134,10 +135,18 @@ impl CheckinRuntime {
         matches
     }
 
+    /// Take the prompt for an answer and mark it answered under one lock, so the ask timeout
+    /// can't slip in between.
     pub fn take_pending(&self, id: &str) -> Option<PendingPrompt> {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         match inner.pending.as_ref() {
-            Some(prompt) if prompt.id == id => inner.pending.take(),
+            Some(prompt) if prompt.id == id => {
+                let taken = inner.pending.take();
+                inner.answered = true;
+                inner.generation = inner.generation.wrapping_add(1);
+                self.cv.notify_all();
+                taken
+            }
             _ => None,
         }
     }
@@ -424,8 +433,12 @@ fn wait_for_answer_or_finish(app: &AppHandle) {
     let state = app.state::<AppState>();
     if state.checkin.answered() {
         // The ask timeout is done. The drift-note phase is the UI's 20 s idle timer.
-        wait_until(app, Duration::from_secs(60 * 60), |inner| inner.finished);
+        // The UI idle timer is 20 s; if the UI never reports back (reload, failed invoke), collapse anyway.
+        let finished = wait_until(app, NOTE_GRACE, |inner| inner.finished);
         clear_prompt_flags(&state);
+        if !finished {
+            emit_end(app);
+        }
         return;
     }
     if !answered_or_done {
@@ -442,7 +455,9 @@ fn wait_for_answer_or_finish(app: &AppHandle) {
         } else {
             let _ = state.checkin.take_pending_any();
         }
+        clear_prompt_flags(&state);
         emit_end(app);
+        return;
     }
     clear_prompt_flags(&state);
 }

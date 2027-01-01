@@ -431,7 +431,6 @@ pub fn record_check_in(
         .checkin
         .take_pending(&id)
         .ok_or_else(|| IntendError::Message("No check-in is waiting.".into()))?;
-    state.checkin.mark_answered();
     match state.store.record_check_in(
         &prompt.id,
         &prompt.local_day,

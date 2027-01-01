@@ -962,7 +962,8 @@ fn migrate(conn: &mut Connection, path: &Path, existed: bool) -> Result<()> {
         let backup = path.with_extension("sqlite3.bak");
         std::fs::copy(path, &backup)?;
         crate::privacy::restrict_file(&backup)?;
-        std::fs::File::open(&backup)?.sync_all()?;
+        // Windows needs write access for FlushFileBuffers.
+        std::fs::OpenOptions::new().write(true).open(&backup)?.sync_all()?;
     }
     if version == 0 {
         let sql = schema_without_leading_pragmas(SCHEMA_V1);
@@ -1022,7 +1023,8 @@ fn sanitize_note(text: &str) -> Result<Option<String>> {
     let replaced: String = text
         .chars()
         .map(|ch| match ch {
-            '\u{2028}' | '\u{2029}' | '\u{0085}' => ' ',
+            '\u{2028}' | '\u{2029}' => ' ',
+            c if c.is_control() && c != '\n' && c != '\r' => ' ',
             other => other,
         })
         .collect();
