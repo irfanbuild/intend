@@ -56,7 +56,7 @@ export const copy = {
   showCompanion: "Show companion",
   maskStrip: "Show only the symbol and app name",
   shortcutFallback: "Bind intend --capture in GNOME Settings > Keyboard > Custom Shortcuts.",
-  shortcutNativeFallback: "TODO(copy)",
+  shortcutNativeFallback: "The capture shortcut could not be registered. Another app may be using it.",
   storedLocally: "Stored on this device. No account or sync.",
   appearance: "Appearance",
   appearanceSystem: "System",

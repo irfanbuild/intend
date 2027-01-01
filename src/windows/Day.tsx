@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, onChanged, onFlush, type DayView, type Snapshot, type Thought } from "../api";
 import { copy } from "../copy";
+import { captureShortcutKeys } from "../lib/platform";
 import {
   draftForDay,
   followToday,
@@ -671,8 +672,11 @@ export function Day() {
               {mode === "day" ? (
                 <>
                   <div>
-                    <span className="kbd">Ctrl</span> <span className="kbd">Shift</span>{" "}
-                    <span className="kbd">Space</span>{" "}
+                    {captureShortcutKeys().map((key) => (
+                      <span key={key}>
+                        <span className="kbd">{key}</span>{" "}
+                      </span>
+                    ))}
                     <span className="help">{copy.pause}</span>
                   </div>
                   {isToday && !view.closed ? (
