@@ -351,7 +351,6 @@ pub fn set_appearance(app: AppHandle, state: State<AppState>, appearance: String
     };
     emit_changed(&app);
     crate::desktop::apply_opaque_paper(&app);
-    crate::scheme::sync_watch(app);
     Ok(flags)
 }
 

@@ -642,7 +642,6 @@ pub fn quit_with_flush(app: &AppHandle) {
         }
         let _ = state.flush.wait(&expected, Duration::from_millis(800));
         wait_for_pending_writes(&state.store);
-        crate::scheme::stop_watch();
         handle.exit(0);
     });
 }

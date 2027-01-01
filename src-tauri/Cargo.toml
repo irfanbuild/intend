@@ -29,6 +29,8 @@ gtk = { version = "0.19", features = ["v3_24"] }
 webkit2gtk = { version = "3", features = ["v2_40"] }
 # X11 server time and _NET_WM_USER_TIME so capture can take focus without a startup token.
 gdkx11 = { version = "0.19", features = ["v3_24"] }
+# prctl(PR_SET_PDEATHSIG) so the colour-scheme monitor dies with the app.
+libc = "0.2"
 
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
 # Native global shortcut for capture. Linux keeps the GNOME custom keybinding.
