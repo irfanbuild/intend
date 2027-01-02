@@ -152,45 +152,38 @@ body { background: transparent; }
   background: transparent;
 }
 .checkin-panel {
-  padding: 0 calc(12px * var(--strip-scale)) 12px;
+  /* Line up under the sentence: mark, its padding and the strip gap. */
+  padding: 0 10px 10px calc(var(--strip-mark) + 8px + 22px * var(--strip-scale));
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-.checkin-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 .checkin-label {
   color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  font-weight: 600;
-}
-.checkin-sentence {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--strip-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 12px;
 }
 .checkin-chips {
   display: flex;
-  gap: 4px;
+  gap: 6px;
 }
 .checkin-chips button {
-  flex: 1;
-  min-height: 28px;
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
+  min-height: 30px;
+  border: 0;
+  border-radius: 8px;
   background: var(--soft);
   color: var(--ink);
-  font-size: 12px;
-  padding: 0 4px;
+  font-size: 13px;
+  padding: 0 12px;
   white-space: nowrap;
+  cursor: pointer;
+}
+.checkin-chips button.primary {
+  background: var(--action);
+  color: var(--action-ink);
+}
+.checkin-chips button.quiet {
+  background: transparent;
+  color: var(--muted);
 }
 .checkin-note {
   width: 100%;
@@ -201,25 +194,17 @@ body { background: transparent; }
   color: var(--ink);
   padding: 4px 8px;
 }
-.checkin-ring {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid var(--hairline);
-  border-top-color: var(--action);
-  flex: none;
-  animation: checkin-ring 20s linear forwards;
+.checkin-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--clay);
+  transform-origin: left;
+  animation: checkin-bar 20s linear forwards;
 }
-.checkin-ring.still {
-  animation: none;
-  border-top-color: var(--hairline);
-}
-@keyframes checkin-ring {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .checkin-ring {
-    animation: none;
-  }
+@keyframes checkin-bar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }

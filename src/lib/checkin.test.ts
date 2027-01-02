@@ -6,16 +6,10 @@ import {
   CHECKIN_TIMEOUT_MS,
   checkinWindowHeight,
   isQuietHhmm,
-  stillWithItLabel,
   trimmedNote,
 } from "./checkin";
 
 describe("check-in labels and keys", () => {
-  it("puts the clock on the still-with-it label", () => {
-    expect(stillWithItLabel("14:30")).toBe("STILL WITH IT? · 14:30");
-    expect(stillWithItLabel("")).toBe("STILL WITH IT?");
-  });
-
   it("maps 1 2 3 to the three answers", () => {
     expect(answerFromKey("1")).toBe("held");
     expect(answerFromKey("2")).toBe("drifted");

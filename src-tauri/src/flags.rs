@@ -75,7 +75,7 @@ pub const CHECK_IN_EVERY_MIN: u32 = 1;
 pub const CHECK_IN_EVERY_MAX: u32 = 480;
 pub const QUIET_START_DEFAULT: &str = "19:00";
 pub const QUIET_END_DEFAULT: &str = "09:00";
-pub const CHECKIN_EXTRA: f64 = 128.0;
+pub const CHECKIN_EXTRA: f64 = 70.0;
 
 impl Default for Flags {
     fn default() -> Self {

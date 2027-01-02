@@ -1,13 +1,9 @@
 export const CHECKIN_TIMEOUT_MS = 20_000;
-export const CHECKIN_EXTRA = 128;
+export const CHECKIN_EXTRA = 70;
 export const CHECK_IN_EVERY_OPTIONS = [45, 60, 90, 120] as const;
 
 export type CheckInPhase = "ask" | "note";
 export type CheckInAnswer = "held" | "drifted" | "later";
-
-export function stillWithItLabel(clock: string): string {
-  return clock ? `STILL WITH IT? · ${clock}` : "STILL WITH IT?";
-}
 
 export function answerFromKey(key: string): CheckInAnswer | null {
   if (key === "1") return "held";

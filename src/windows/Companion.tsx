@@ -6,7 +6,6 @@ import {
   answerFromKey,
   CHECKIN_TIMEOUT_MS,
   checkinWindowHeight,
-  stillWithItLabel,
   trimmedNote,
   type CheckInAnswer,
   type CheckInPhase,
@@ -44,7 +43,6 @@ export function Companion() {
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
   const [textWidth, setTextWidth] = useState(0);
   const [phase, setPhase] = useState<CheckInPhase | null>(null);
-  const [clock, setClock] = useState("");
   const [note, setNote] = useState("");
   const suppressClick = useRef({ suppressClick: false });
   const words = useRef<HTMLButtonElement>(null);
@@ -181,7 +179,6 @@ export function Companion() {
       checkInIdRef.current = event.id;
       noteRef.current = "";
       setNote("");
-      setClock(event.clock);
       setCheckPhase("ask");
       void api.checkInShown(event.id).catch(() => undefined);
     });
@@ -457,23 +454,16 @@ export function Companion() {
       </div>
       {checkingIn && phase === "ask" ? (
         <div className="checkin-panel">
-          <div className="checkin-head">
-            <span className="checkin-label">{stillWithItLabel(clock)}</span>
-            <span
-              className={["checkin-ring", reducedMotion ? "still" : ""].filter(Boolean).join(" ")}
-              aria-hidden="true"
-            />
-          </div>
-          <p className="checkin-sentence">{snap.stripIntention}</p>
+          <span className="checkin-label">{copy.stillWithIt}</span>
           <div className="checkin-chips">
-            <button type="button" onClick={() => void answerCheckIn("held")}>
-              [1] {copy.heldIt}
+            <button type="button" className="primary" onClick={() => void answerCheckIn("held")}>
+              {copy.heldIt}
             </button>
             <button type="button" onClick={() => void answerCheckIn("drifted")}>
-              [2] {copy.drifted}
+              {copy.drifted}
             </button>
-            <button type="button" onClick={() => void answerCheckIn("later")}>
-              [3] {copy.later}
+            <button type="button" className="quiet" onClick={() => void answerCheckIn("later")}>
+              {copy.later}
             </button>
           </div>
         </div>
@@ -506,6 +496,7 @@ export function Companion() {
           />
         </div>
       ) : null}
+      {checkingIn && phase === "ask" && !reducedMotion ? <div className="checkin-bar" aria-hidden="true" /> : null}
       {showHint ? <div className="hint">{copy.hint}</div> : null}
     </div>
   );
