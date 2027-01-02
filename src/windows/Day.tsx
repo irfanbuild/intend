@@ -255,6 +255,8 @@ export function Day() {
     };
   }, []);
 
+  // "Later" says nothing about the day, so it is not shown.
+  const marks = view?.checkIns.filter((item) => item.answer !== "later") ?? [];
   const isToday = view && snap && view.localDay === snap.today;
   const heading = useMemo(() => {
     if (!view || !snap) return copy.todayIntention;
@@ -722,6 +724,34 @@ export function Day() {
                 <span>{thought.body}</span>
               </button>
             ))}
+            {marks.length > 0 ? (
+              <>
+                <div className="section-head">
+                  <h2>{copy.checkInsTitle}</h2>
+                </div>
+                <ul className="marks">
+                  {marks.map((item) => {
+                    const label = item.answer === "held" ? copy.checkInHeld : copy.checkInDrifted;
+                    return (
+                      <li key={item.id}>
+                        <span className={`dot ${item.answer}`} role="img" aria-label={label} title={label} />
+                        {item.clock}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {marks
+                  .filter((item) => item.answer === "drifted" && item.note)
+                  .map((item) => (
+                    <p key={item.id} className="drift-note">
+                      <time>{item.clock}</time>
+                      <span>
+                        {copy.checkInDrifted} · {item.note}
+                      </span>
+                    </p>
+                  ))}
+              </>
+            ) : null}
             {mode === "review" || mode === "closed" ? (
               <div style={{ marginTop: 28 }}>
                 <h2 className="serif">{copy.stayed}</h2>

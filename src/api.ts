@@ -28,6 +28,7 @@ export type DayView = {
   reflection: string | null;
   closed: boolean;
   thoughts: Thought[];
+  checkIns: CheckIn[];
   previousDay: string | null;
   nextDay: string | null;
   captureDraft: Draft | null;

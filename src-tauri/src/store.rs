@@ -70,6 +70,7 @@ pub struct DayView {
     pub reflection: Option<String>,
     pub closed: bool,
     pub thoughts: Vec<Thought>,
+    pub check_ins: Vec<CheckIn>,
     pub previous_day: Option<String>,
     pub next_day: Option<String>,
     pub capture_draft: Option<Draft>,
@@ -439,6 +440,7 @@ impl StoreInner {
         let conn = self.lock()?;
         let record = load_day(&conn, local_day)?;
         let thoughts = load_thoughts(&conn, local_day)?;
+        let check_ins = load_check_ins(&conn, local_day)?;
         let previous_day = adjacent_day(local_day, true);
         let next_day = adjacent_day(local_day, false);
         Ok(DayView {
@@ -449,6 +451,7 @@ impl StoreInner {
             reflection: record.as_ref().and_then(|d| d.reflection.clone()),
             closed: record.as_ref().and_then(|d| d.closed_ms).is_some(),
             thoughts,
+            check_ins,
             previous_day,
             next_day,
             capture_draft: load_draft(&conn, "capture")?,
