@@ -72,6 +72,8 @@ export const copy = {
   maskStrip: "Show only the symbol and app name",
   shortcutFallback: "Bind intend --capture in GNOME Settings > Keyboard > Custom Shortcuts.",
   shortcutNativeFallback: "The capture shortcut could not be registered. Another app may be using it.",
+  notesFolder: "Daily notes",
+  dataFolder: "Database",
   storedLocally: "Stored on this device. No account or sync.",
   appearance: "Appearance",
   appearanceSystem: "System",

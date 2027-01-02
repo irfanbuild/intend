@@ -132,3 +132,8 @@ body { background: transparent; }
   margin: 0 0 8px;
   font-size: 14px;
 }
+.prefs-path span {
+  -webkit-user-select: text;
+  user-select: text;
+  overflow-wrap: anywhere;
+}

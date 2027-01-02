@@ -527,6 +527,16 @@ export function Preferences() {
 
       <hr className="hairline" />
       <p className="help">{copy.storedLocally}</p>
+      {[
+        [copy.notesFolder, status.notesFolder],
+        [copy.dataFolder, status.dataFolder],
+      ].map(([label, path]) =>
+        path ? (
+          <p key={label} className="help prefs-path">
+            {label}: <span>{path}</span>
+          </p>
+        ) : null,
+      )}
       </div>
     </div>
     </div>

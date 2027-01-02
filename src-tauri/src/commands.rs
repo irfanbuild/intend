@@ -320,8 +320,12 @@ pub fn hide_preferences(app: AppHandle) -> Result<()> {
 }
 
 #[tauri::command]
-pub fn get_desktop_status() -> DesktopStatus {
+pub fn get_desktop_status(app: AppHandle) -> DesktopStatus {
+    let shown =
+        |path: tauri::Result<std::path::PathBuf>| path.ok().map(|p| p.display().to_string());
     DesktopStatus {
+        notes_folder: shown(app.path().document_dir().map(|dir| dir.join("Intend"))),
+        data_folder: shown(app.path().app_local_data_dir()),
         wayland: crate::session::is_wayland(),
         keep_above_supported: crate::session::keep_above_supported(),
         shortcut_bound: crate::shortcut::capture_shortcut_bound(),
@@ -331,9 +335,9 @@ pub fn get_desktop_status() -> DesktopStatus {
 }
 
 #[tauri::command]
-pub fn setup_capture_shortcut() -> Result<DesktopStatus> {
+pub fn setup_capture_shortcut(app: AppHandle) -> Result<DesktopStatus> {
     crate::shortcut::setup_capture_shortcut()?;
-    Ok(get_desktop_status())
+    Ok(get_desktop_status(app))
 }
 
 #[tauri::command]

@@ -240,6 +240,9 @@ pub struct DesktopStatus {
     pub capture_command: String,
     /// "gnome" on Linux, "native" on macOS and Windows.
     pub shortcut_setup: String,
+    /// Where the daily notes and the database live, shown in Preferences.
+    pub notes_folder: Option<String>,
+    pub data_folder: Option<String>,
 }
 
 pub struct FlagStore {

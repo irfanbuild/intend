@@ -87,6 +87,8 @@ export type DesktopStatus = {
   shortcutBound: string | null;
   captureCommand: string;
   shortcutSetup: "gnome" | "native";
+  notesFolder: string | null;
+  dataFolder: string | null;
 };
 
 let writeChain: Promise<void> = Promise.resolve();
