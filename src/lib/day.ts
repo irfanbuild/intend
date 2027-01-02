@@ -65,3 +65,10 @@ export function planDayLoad(input: {
 export function shouldReplaceField(plan: DayLoadPlan, dirty: boolean): boolean {
   return plan.resetFields || !dirty;
 }
+
+/** Index of the question for a day: the next one each calendar day, stable within it. */
+export function questionIndex(localDay: string, count: number): number {
+  const [year, month, day] = localDay.split("-").map(Number);
+  const days = Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+  return ((days % count) + count) % count;
+}

@@ -61,6 +61,9 @@ html[data-palette="original"] .art {
   padding: 8px 0 12px;
 }
 .help { color: var(--muted); margin-top: 10px; }
+.question { margin-top: 36px; border-top: 1px solid var(--hairline); padding-top: 18px; }
+.question p { font-size: 22px; margin: 6px 0 8px; }
+.question .btn.ghost { padding-left: 0; }
 .row-actions {
   display: flex;
   justify-content: space-between;

@@ -7,6 +7,7 @@ import {
   planDayLoad,
   shouldAddThoughtInline,
   shouldReplaceField,
+  questionIndex,
 } from "./day";
 
 describe("calendar day dates", () => {
@@ -123,5 +124,13 @@ describe("day navigation", () => {
       hasIntention: true,
     });
     expect(plan.mode).toBe("day");
+  });
+});
+
+describe("questionIndex", () => {
+  it("moves one question per day, across months, and wraps", () => {
+    const first = questionIndex("2027-01-31", 10);
+    expect(questionIndex("2027-02-01", 10)).toBe((first + 1) % 10);
+    expect(questionIndex("2027-02-10", 10)).toBe(first);
   });
 });
