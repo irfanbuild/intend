@@ -110,11 +110,30 @@ body { background: transparent; }
   color: var(--muted);
   margin: 0 0 6px;
 }
-.prefs-number {
-  width: 88px;
+.prefs-number,
+.prefs-select,
+.prefs-time {
   min-height: 36px;
   border: 1px solid var(--hairline);
   border-radius: 8px;
   background: var(--paper);
+  color: var(--ink);
   padding: 4px 8px;
+}
+.prefs-number {
+  width: 88px;
+}
+.prefs-select,
+.prefs-time {
+  min-width: 120px;
+}
+.prefs .help {
+  color: var(--muted);
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.prefs-path span {
+  -webkit-user-select: text;
+  user-select: text;
+  overflow-wrap: anywhere;
 }

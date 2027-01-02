@@ -135,3 +135,76 @@ body { background: transparent; }
 .companion.masked .words {
   flex: 1;
 }
+.companion.checkin.hovering {
+  background: var(--paper);
+  border-color: var(--hairline);
+  box-shadow: none;
+}
+.companion.checkin.hovering .mark .sun {
+  fill: var(--clay);
+  opacity: 0.92;
+  filter: none;
+}
+.companion.checkin.hovering .words:not(.marquee):not(.overflow) .words-track {
+  left: 0;
+}
+.companion.checkin.hovering .pen {
+  background: transparent;
+}
+.checkin-panel {
+  /* Line up under the sentence: mark, its padding and the strip gap. */
+  padding: 0 10px 10px calc(var(--strip-mark) + 8px + 22px * var(--strip-scale));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.checkin-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+.checkin-chips {
+  display: flex;
+  gap: 6px;
+}
+.checkin-chips button {
+  min-height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 13px;
+  padding: 0 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.checkin-chips button.primary {
+  background: var(--action);
+  color: var(--action-ink);
+}
+.checkin-chips button.quiet {
+  background: transparent;
+  color: var(--muted);
+}
+.checkin-note {
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 4px 8px;
+}
+.checkin-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--clay);
+  transform-origin: left;
+  animation: checkin-bar 20s linear forwards;
+}
+@keyframes checkin-bar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}

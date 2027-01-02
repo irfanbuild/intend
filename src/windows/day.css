@@ -61,6 +61,33 @@ html[data-palette="original"] .art {
   padding: 8px 0 12px;
 }
 .help { color: var(--muted); margin-top: 10px; }
+.question { margin-top: 36px; border-top: 1px solid var(--hairline); padding-top: 18px; }
+.question p { font-size: 22px; margin: 6px 0 8px; }
+.question .btn.ghost { padding-left: 0; }
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  list-style: none;
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline);
+  color: var(--muted);
+  font-size: 15px;
+}
+.marks li { display: flex; align-items: center; gap: 7px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--action); }
+.dot.held { background: var(--action); }
+.drift-note {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline);
+  overflow-wrap: anywhere;
+}
+.drift-note time { color: var(--muted); font-size: 15px; }
 .row-actions {
   display: flex;
   justify-content: space-between;
@@ -93,6 +120,7 @@ html[data-palette="original"] .art {
 }
 .thought time { color: var(--muted); font-size: 15px; }
 .thought.no-clock { grid-template-columns: 1fr; }
+.thought span { white-space: pre-wrap; overflow-wrap: anywhere; }
 .add-thought { margin: 12px 0 8px; }
 .add-thought textarea {
   width: 100%;

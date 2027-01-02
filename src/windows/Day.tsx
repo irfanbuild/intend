@@ -6,6 +6,7 @@ import {
   draftForDay,
   followToday,
   planDayLoad,
+  questionIndex,
   shouldAddThoughtInline,
   shouldReplaceField,
   type DayMode,
@@ -25,6 +26,7 @@ type FailedAction =
   | "delete"
   | "draft"
   | "skip"
+  | "answer"
   | "reopen"
   | "add";
 
@@ -40,6 +42,12 @@ export function Day() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [addingThought, setAddingThought] = useState(false);
   const [newThought, setNewThought] = useState("");
+  const [answering, setAnswering] = useState(false);
+  const [answer, setAnswer] = useState("");
+  const [answerSaved, setAnswerSaved] = useState(false);
+  const answerRef = useRef("");
+  const answerDayRef = useRef("");
+  const answerIdRef = useRef<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState<FailedAction | null>(null);
@@ -157,7 +165,7 @@ export function Day() {
     if (moving) {
       // Keep unsaved text as a draft of the day it was typed on before another day replaces it.
       switching.current = true;
-      if (!(await flushDrafts())) {
+      if (!(await saveAnswer()) || !(await flushDrafts())) {
         // Unsaved text could not be kept: stay on this day with the error showing.
         switching.current = false;
         return;
@@ -198,6 +206,13 @@ export function Day() {
       const reflectionDraft = draftForDay(current.reflectionDraft, current.localDay);
       intentionDraftIdRef.current = intentionDraft?.id ?? null;
       reflectionDraftIdRef.current = reflectionDraft?.id ?? null;
+      if (plan.resetFields) {
+        setAnswering(false);
+        setAnswer("");
+        setAnswerSaved(false);
+        answerRef.current = "";
+        answerIdRef.current = null;
+      }
       if (shouldReplaceField(plan, intentionDirty.current)) {
         const nextIntention = intentionDraft?.body ?? current.intention ?? "";
         intentionRef.current = nextIntention;
@@ -220,8 +235,8 @@ export function Day() {
     });
     const unlistenFlush = onFlush(() => {
       // Ack only once the drafts are saved: the window is destroyed on the ack.
-      void flushDrafts().then((saved) => {
-        if (saved) return api.flushAck();
+      void saveAnswer().then(async (kept) => {
+        if (kept && (await flushDrafts())) await api.flushAck();
       });
     });
     const onWindowBlur = () => {
@@ -240,6 +255,8 @@ export function Day() {
     };
   }, []);
 
+  // "Later" says nothing about the day, so it is not shown.
+  const marks = view?.checkIns.filter((item) => item.answer !== "later") ?? [];
   const isToday = view && snap && view.localDay === snap.today;
   const heading = useMemo(() => {
     if (!view || !snap) return copy.todayIntention;
@@ -248,8 +265,33 @@ export function Day() {
     return `${weekday}’S INTENTION`;
   }, [view, snap]);
 
+  /** Saves a typed answer as a thought, with its question. False if saving failed. */
+  async function saveAnswer() {
+    const day = answerDayRef.current;
+    if (!day || !trimmed(answerRef.current)) return true;
+    const question = copy.questions[questionIndex(day, copy.questions.length)];
+    const id = answerIdRef.current ?? (answerIdRef.current = crypto.randomUUID());
+    try {
+      await api.commitThought(id, `${question}\n${answerRef.current}`, day);
+    } catch {
+      setFailed("answer");
+      setError(copy.saveFailed);
+      return false;
+    }
+    answerRef.current = "";
+    answerIdRef.current = null;
+    setAnswer("");
+    setAnswering(false);
+    setAnswerSaved(true);
+    setError(null);
+    setFailed(null);
+    return true;
+  }
+
   async function saveIntention() {
     if (!view || !trimmed(intention)) return;
+    // Setting the intention closes this window, so keep a typed answer first.
+    if (!(await saveAnswer())) return;
     cancelDraftTimer();
     try {
       await api.setIntention(view.localDay, intention.replace(/\s+/g, " ").trim());
@@ -362,6 +404,7 @@ export function Day() {
   }
 
   async function skipMorning() {
+    if (!(await saveAnswer())) return;
     try {
       await api.skipMorning();
       setError(null);
@@ -394,6 +437,7 @@ export function Day() {
     else if (failed === "skip") await skipMorning();
     else if (failed === "reopen") await reopenToday();
     else if (failed === "add") await saveInlineThought();
+    else if (failed === "answer") await saveAnswer();
   }
 
   function copyFailedText() {
@@ -404,6 +448,8 @@ export function Day() {
           ? (openThought?.body ?? "")
           : failed === "add"
             ? newThoughtRef.current
+            : failed === "answer"
+              ? answerRef.current
             : intention;
     void navigator.clipboard.writeText(text);
   }
@@ -476,7 +522,11 @@ export function Day() {
           className="icon-btn"
           aria-label={copy.closeWindow}
           onClick={() => {
-            void flushDrafts().then(() => api.hideDay());
+            void saveAnswer().then(async (kept) => {
+              if (!kept) return;
+              await flushDrafts();
+              await api.hideDay();
+            });
           }}
         >
           ×
@@ -517,6 +567,44 @@ export function Day() {
             <div className="help">
               {copy.morningHelp}
               <span className="guide">{intention.length}/{copy.charGuide}</span>
+            </div>
+            <div className="question">
+              <div className="kicker">{copy.questionKicker}</div>
+              <p className="serif">{copy.questions[questionIndex(view.localDay, copy.questions.length)]}</p>
+              {answering ? (
+                <div className="add-thought">
+                  <textarea
+                    autoFocus
+                    value={answer}
+                    placeholder={copy.thoughtPlaceholder}
+                    aria-label={copy.questionWrite}
+                    onChange={(event) => {
+                      answerRef.current = event.target.value;
+                      answerDayRef.current = view.localDay;
+                      setAnswer(event.target.value);
+                    }}
+                    onKeyDown={(event) => {
+                      if (isComposingKey(event)) return;
+                      if (event.key === "Enter" && !event.shiftKey) {
+                        event.preventDefault();
+                        void saveAnswer();
+                      }
+                    }}
+                  />
+                  <div className="add-thought-actions">
+                    <button className="btn soft" onClick={() => void saveAnswer()} disabled={!trimmed(answer)}>
+                      {copy.save}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {answerSaved ? <span className="help">{copy.questionSaved} </span> : null}
+                  <button className="btn ghost" onClick={() => setAnswering(true)}>
+                    {copy.questionWrite}
+                  </button>
+                </>
+              )}
             </div>
             {error ? (
               <p className="save-error">
@@ -636,6 +724,34 @@ export function Day() {
                 <span>{thought.body}</span>
               </button>
             ))}
+            {marks.length > 0 ? (
+              <>
+                <div className="section-head">
+                  <h2>{copy.checkInsTitle}</h2>
+                </div>
+                <ul className="marks">
+                  {marks.map((item) => {
+                    const label = item.answer === "held" ? copy.checkInHeld : copy.checkInDrifted;
+                    return (
+                      <li key={item.id}>
+                        <span className={`dot ${item.answer}`} role="img" aria-label={label} title={label} />
+                        {item.clock}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {marks
+                  .filter((item) => item.answer === "drifted" && item.note)
+                  .map((item) => (
+                    <p key={item.id} className="drift-note">
+                      <time>{item.clock}</time>
+                      <span>
+                        {copy.checkInDrifted} · {item.note}
+                      </span>
+                    </p>
+                  ))}
+              </>
+            ) : null}
             {mode === "review" || mode === "closed" ? (
               <div style={{ marginTop: 28 }}>
                 <h2 className="serif">{copy.stayed}</h2>

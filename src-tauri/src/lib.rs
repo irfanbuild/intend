@@ -1,4 +1,5 @@
 mod autostart;
+mod checkin;
 mod clock;
 mod commands;
 mod desktop;
@@ -27,6 +28,7 @@ pub struct AppState {
     pub flush: FlushGate,
     pub day_flush: FlushGate,
     pub move_save: MoveSave,
+    pub checkin: checkin::CheckinRuntime,
 }
 
 pub fn prepare_display_backend() {
@@ -116,6 +118,7 @@ pub fn run() {
                 flush: FlushGate::new(),
                 day_flush: FlushGate::new(),
                 move_save: MoveSave::new(),
+                checkin: checkin::CheckinRuntime::new(),
             });
             scheme::start_watch(app.handle().clone());
             desktop::build_windows(app.handle())?;
@@ -129,6 +132,7 @@ pub fn run() {
                 startup_id_on_start.as_deref(),
             )?;
             desktop::start_day_watch(app.handle().clone());
+            checkin::start(app.handle().clone());
             #[cfg(not(target_os = "linux"))]
             {
                 let _ = shortcut::register_native(app.handle());
@@ -170,7 +174,14 @@ pub fn run() {
             commands::set_keep_above,
             commands::set_launch_at_login,
             commands::setup_capture_shortcut,
-            commands::popup_companion_menu
+            commands::popup_companion_menu,
+            commands::check_in_shown,
+            commands::record_check_in,
+            commands::attach_check_in_note,
+            commands::finish_check_in,
+            commands::set_check_in,
+            commands::set_check_in_every,
+            commands::set_quiet_hours
         ])
         .build(tauri::generate_context!())
         .expect("error while building Intend")
@@ -230,11 +241,23 @@ mod acl_tests {
             .any(|perm| perm == "core:window:allow-outer-size"));
         assert!(!companion.iter().any(|perm| perm == "allow-commit-thought"));
         assert!(!companion.iter().any(|perm| perm == "allow-delete-day"));
+        assert!(companion.iter().any(|perm| perm == "allow-check-in-shown"));
+        assert!(companion.iter().any(|perm| perm == "allow-record-check-in"));
+        assert!(companion
+            .iter()
+            .any(|perm| perm == "allow-attach-check-in-note"));
+        assert!(companion.iter().any(|perm| perm == "allow-finish-check-in"));
+        assert!(!companion.iter().any(|perm| perm == "allow-set-check-in"));
 
         let capture = permissions("capture");
         assert!(capture.iter().any(|perm| perm == "allow-commit-thought"));
         assert!(!capture.iter().any(|perm| perm == "allow-delete-day"));
         assert!(!capture.iter().any(|perm| perm == "allow-set-intention"));
+        assert!(!capture.iter().any(|perm| perm == "allow-check-in-shown"));
+        assert!(!capture.iter().any(|perm| perm == "allow-record-check-in"));
+        assert!(!capture
+            .iter()
+            .any(|perm| perm == "allow-attach-check-in-note"));
         assert!(!capture
             .iter()
             .any(|perm| perm == "core:window:allow-cursor-position"));
@@ -252,6 +275,10 @@ mod acl_tests {
         assert!(day.iter().any(|perm| perm == "allow-open-preferences"));
         assert!(!day.iter().any(|perm| perm == "allow-set-palette"));
         assert!(!day.iter().any(|perm| perm == "allow-set-appearance"));
+        assert!(!day.iter().any(|perm| perm == "allow-check-in-shown"));
+        assert!(!day.iter().any(|perm| perm == "allow-record-check-in"));
+        assert!(!day.iter().any(|perm| perm == "allow-attach-check-in-note"));
+        assert!(!day.iter().any(|perm| perm == "allow-finish-check-in"));
         assert!(!day
             .iter()
             .any(|perm| perm == "core:window:allow-cursor-position"));
@@ -261,6 +288,15 @@ mod acl_tests {
         assert!(prefs.iter().any(|perm| perm == "allow-set-appearance"));
         assert!(prefs.iter().any(|perm| perm == "allow-set-masked"));
         assert!(prefs.iter().any(|perm| perm == "allow-set-strip-size"));
+        assert!(prefs.iter().any(|perm| perm == "allow-set-check-in"));
+        assert!(prefs.iter().any(|perm| perm == "allow-set-check-in-every"));
+        assert!(prefs.iter().any(|perm| perm == "allow-set-quiet-hours"));
+        assert!(!prefs.iter().any(|perm| perm == "allow-check-in-shown"));
+        assert!(!prefs.iter().any(|perm| perm == "allow-record-check-in"));
+        assert!(!prefs
+            .iter()
+            .any(|perm| perm == "allow-attach-check-in-note"));
+        assert!(!prefs.iter().any(|perm| perm == "allow-finish-check-in"));
         assert!(prefs.iter().any(|perm| perm == "allow-hide-companion"));
         assert!(prefs.iter().any(|perm| perm == "allow-show-companion"));
         assert!(prefs

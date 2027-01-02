@@ -20,17 +20,21 @@ One sentence, written in the morning, that stays in sight all day.
 
 It sits in a slim strip just above the tabs, quiet and always there. A glance is enough to tell whether the day is still going in the direction chosen that morning, or somewhere else entirely.
 
-It does not block sites, count minutes or send reminders. It only remembers what the day was meant to be about.
+It does not block sites or count minutes. It only remembers what the day was meant to be about, and now and then asks if you are still with it.
 
 ![Ctrl+Shift+Space opens the capture box over a busy desktop; a thought is typed and saved, and the box disappears](docs/readme/capture.gif)
 
 ## How it helps
 
-**Morning.** Write one sentence about how today should be spent.
+**Morning.** Write one sentence about how today should be spent. A question below it is there if you want somewhere to start.
 
 <img src="docs/readme/companion.png" width="420" alt="The strip: Close the laptop when lunch is ready.">
 
 **All day.** The sentence stays above everything else. When something pulls you away, press `Ctrl+Shift+Space` (`Cmd+Shift+Space` on Mac), write down what happened and press Return. The note is saved and you are back where you were. Esc keeps it as a draft for later.
+
+**Check in.** Every 90 minutes the strip asks "Still with it?": Yes, Drifted or Later. Change how often, set quiet hours or turn it off in Preferences.
+
+<img src="docs/readme/check-in.png" width="320" alt="The strip asking Still with it, with Yes, Drifted and Later">
 
 **Evening.** Read back the moments you caught. Ask what stayed with you, then close the day. Tomorrow's sentence can be written tonight, ready for the morning.
 

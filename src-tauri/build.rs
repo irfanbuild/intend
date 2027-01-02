@@ -36,6 +36,13 @@ fn main() {
             "set_launch_at_login",
             "setup_capture_shortcut",
             "popup_companion_menu",
+            "check_in_shown",
+            "record_check_in",
+            "attach_check_in_note",
+            "finish_check_in",
+            "set_check_in",
+            "set_check_in_every",
+            "set_quiet_hours",
         ]),
     ))
     .expect("failed to run tauri-build");

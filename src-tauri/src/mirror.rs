@@ -4,15 +4,15 @@
 //! the mirror to rewrite that day's file. A mirror failure never reaches the
 //! caller, never touches the database, and never logs journal text.
 
-use crate::store::{DayRecord, Thought};
+use crate::store::{CheckIn, DayRecord, Thought};
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-/// What the store hands back for one day: the day row (if any) and its thoughts.
-pub type DayData = (Option<DayRecord>, Vec<Thought>);
+/// What the store hands back for one day: the day row (if any), its thoughts and check-ins.
+pub type DayData = (Option<DayRecord>, Vec<Thought>, Vec<CheckIn>);
 
 pub struct Mirror {
     dir: PathBuf,
@@ -38,7 +38,9 @@ impl Mirror {
         todo.extend(days.iter().cloned());
         for day in todo {
             let ok = match load(&day) {
-                Ok((record, thoughts)) => self.apply(&day, record.as_ref(), &thoughts),
+                Ok((record, thoughts, check_ins)) => {
+                    self.apply(&day, record.as_ref(), &thoughts, &check_ins)
+                }
                 Err(_) => false,
             };
             if ok {
@@ -50,12 +52,18 @@ impl Mirror {
         }
     }
 
-    fn apply(&self, day: &str, record: Option<&DayRecord>, thoughts: &[Thought]) -> bool {
+    fn apply(
+        &self,
+        day: &str,
+        record: Option<&DayRecord>,
+        thoughts: &[Thought],
+        check_ins: &[CheckIn],
+    ) -> bool {
         if !crate::clock::is_iso_day(day) {
             return false;
         }
         let path = self.dir.join(format!("{day}.md"));
-        match render_day(record, thoughts) {
+        match render_day(record, thoughts, check_ins) {
             Some(text) => write_atomic(&self.dir, &path, text.as_bytes()).is_ok(),
             None => match fs::remove_file(&path) {
                 Ok(()) => true,
@@ -66,7 +74,11 @@ impl Mirror {
 }
 
 /// The outline for one day, or `None` when the day has nothing to show.
-pub fn render_day(record: Option<&DayRecord>, thoughts: &[Thought]) -> Option<String> {
+pub fn render_day(
+    record: Option<&DayRecord>,
+    thoughts: &[Thought],
+    check_ins: &[CheckIn],
+) -> Option<String> {
     let mut out = String::new();
     if let Some(intention) = record.and_then(|r| r.intention.as_deref()) {
         push_block(&mut out, "intention:: ", intention);
@@ -78,6 +90,23 @@ pub fn render_day(record: Option<&DayRecord>, thoughts: &[Thought]) -> Option<St
             format!("{} ", thought.clock)
         };
         push_block(&mut out, &prefix, &thought.body);
+    }
+    if !check_ins.is_empty() {
+        out.push_str("- Check-ins\n");
+        for check_in in check_ins {
+            out.push('\t');
+            out.push_str("- ");
+            if !check_in.clock.is_empty() {
+                out.push_str(&check_in.clock);
+                out.push(' ');
+            }
+            out.push_str(&check_in.answer);
+            if let Some(note) = check_in.note.as_deref() {
+                out.push_str(": ");
+                out.push_str(note);
+            }
+            out.push('\n');
+        }
     }
     if let Some(reflection) = record.and_then(|r| r.reflection.as_deref()) {
         push_block(&mut out, "reflection:: ", reflection);
@@ -197,6 +226,7 @@ mod tests {
                 thought("09:18", "Reached for the news while the kettle boiled."),
                 thought("11:02", "Noticed it again."),
             ],
+            &[],
         )
         .unwrap();
         assert_eq!(
@@ -216,6 +246,7 @@ mod tests {
                 "09:18",
                 "first line\r\nsecond line\n\n  third line  \n",
             )],
+            &[],
         )
         .unwrap();
         assert_eq!(
@@ -226,21 +257,58 @@ mod tests {
 
     #[test]
     fn a_thought_without_a_clock_omits_the_time() {
-        let text = render_day(None, &[thought("", "Added to an earlier day.")]).unwrap();
+        let text = render_day(None, &[thought("", "Added to an earlier day.")], &[]).unwrap();
         assert_eq!(text, "- Added to an earlier day.\n");
     }
 
     #[test]
     fn multi_line_reflection_becomes_children() {
         let rec = record(None, Some("one\ntwo"));
-        let text = render_day(Some(&rec), &[]).unwrap();
+        let text = render_day(Some(&rec), &[], &[]).unwrap();
         assert_eq!(text, "- reflection:: one\n\t- two\n");
     }
 
     #[test]
     fn empty_day_renders_nothing() {
-        assert_eq!(render_day(None, &[]), None);
-        assert_eq!(render_day(Some(&record(None, None)), &[]), None);
+        assert_eq!(render_day(None, &[], &[]), None);
+        assert_eq!(render_day(Some(&record(None, None)), &[], &[]), None);
+    }
+
+    #[test]
+    fn check_ins_render_as_a_short_list() {
+        let rec = record(Some("Look up."), None);
+        let text = render_day(
+            Some(&rec),
+            &[],
+            &[
+                CheckIn {
+                    id: "c1".into(),
+                    local_day: "2026-12-29".into(),
+                    at_ms: 0,
+                    offset_minutes: 0,
+                    answer: "held".into(),
+                    note: None,
+                    clock: "10:30".into(),
+                },
+                CheckIn {
+                    id: "c2".into(),
+                    local_day: "2026-12-29".into(),
+                    at_ms: 1,
+                    offset_minutes: 0,
+                    answer: "drifted".into(),
+                    note: Some("A message".into()),
+                    clock: "12:00".into(),
+                },
+            ],
+        )
+        .unwrap();
+        assert_eq!(
+            text,
+            "- intention:: Look up.\n\
+             - Check-ins\n\
+             \t- 10:30 held\n\
+             \t- 12:00 drifted: A message\n"
+        );
     }
 
     #[test]
@@ -273,16 +341,16 @@ mod tests {
         let day = "2026-12-29".to_string();
         let path = tmp.path().join("Intend").join("2026-12-29.md");
         mirror.sync(std::slice::from_ref(&day), |_| -> Result<DayData, ()> {
-            Ok((None, vec![thought("09:18", "hello")]))
+            Ok((None, vec![thought("09:18", "hello")], vec![]))
         });
         assert_eq!(fs::read_to_string(&path).unwrap(), "- 09:18 hello\n");
         mirror.sync(std::slice::from_ref(&day), |_| -> Result<DayData, ()> {
-            Ok((Some(record(None, None)), vec![]))
+            Ok((Some(record(None, None)), vec![], vec![]))
         });
         assert!(!path.exists());
         // Removing a file that is already gone is fine.
         mirror.sync(std::slice::from_ref(&day), |_| -> Result<DayData, ()> {
-            Ok((None, vec![]))
+            Ok((None, vec![], vec![]))
         });
         assert!(mirror.pending.lock().unwrap().is_empty());
     }
@@ -296,7 +364,8 @@ mod tests {
         let mirror = Mirror::new(blocker.clone());
         let a = "2026-12-28".to_string();
         let b = "2026-12-29".to_string();
-        let load = |_: &str| -> Result<DayData, ()> { Ok((None, vec![thought("09:18", "hi")])) };
+        let load =
+            |_: &str| -> Result<DayData, ()> { Ok((None, vec![thought("09:18", "hi")], vec![])) };
         mirror.sync(std::slice::from_ref(&a), load);
         assert!(mirror.pending.lock().unwrap().contains(&a));
         fs::remove_file(&blocker).unwrap();
@@ -310,7 +379,7 @@ mod tests {
     fn rejects_non_day_names() {
         let tmp = tempfile::tempdir().unwrap();
         let mirror = Mirror::new(tmp.path().join("Intend"));
-        assert!(!mirror.apply("../evil", None, &[thought("09:18", "x")]));
+        assert!(!mirror.apply("../evil", None, &[thought("09:18", "x")], &[]));
     }
 
     #[test]
@@ -328,9 +397,14 @@ mod tests {
             .commit_thought("a1", "line one\nline two", None)
             .unwrap();
         store.set_reflection(&today, Some("Calm.")).unwrap();
+        store
+            .record_check_in("held-1", &today, crate::clock::now_ms(), 0, "held")
+            .unwrap();
         let text = fs::read_to_string(&path).unwrap();
         assert!(text.starts_with("- intention:: Look up.\n- "));
         assert!(text.contains("\t- line two\n"));
+        assert!(text.contains("- Check-ins\n"));
+        assert!(text.contains(" held\n"));
         assert!(text.ends_with("- reflection:: Calm.\n"));
         store.delete_thought(&t.id).unwrap();
         assert!(!fs::read_to_string(&path).unwrap().contains("line one"));

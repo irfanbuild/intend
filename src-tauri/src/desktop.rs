@@ -1,8 +1,8 @@
 use crate::clock;
 use crate::error::{IntendError, Result};
 use crate::flags::{
-    clamp_strip_max_width, strip_masked_width, Flags, STRIP_HEIGHT_MAX, STRIP_HEIGHT_MIN,
-    STRIP_HINT_EXTRA, STRIP_MAX_WIDTH_MAX, STRIP_MAX_WIDTH_MIN,
+    clamp_strip_max_width, strip_masked_width, Flags, CHECKIN_EXTRA, STRIP_HEIGHT_MAX,
+    STRIP_HEIGHT_MIN, STRIP_HINT_EXTRA, STRIP_MAX_WIDTH_MAX, STRIP_MAX_WIDTH_MIN,
 };
 use crate::session;
 use crate::AppState;
@@ -124,7 +124,10 @@ pub fn build_windows(app: &AppHandle) -> Result<()> {
                 .title("Intend")
                 .inner_size(start_width, start_height)
                 .min_inner_size(COMPANION_MIN_WIDTH, STRIP_HEIGHT_MIN)
-                .max_inner_size(STRIP_MAX_WIDTH_MAX, STRIP_HEIGHT_MAX + STRIP_HINT_EXTRA)
+                .max_inner_size(
+                    STRIP_MAX_WIDTH_MAX,
+                    STRIP_HEIGHT_MAX + STRIP_HINT_EXTRA + CHECKIN_EXTRA,
+                )
                 .resizable(false)
                 .decorations(false)
                 .skip_taskbar(true)
@@ -320,7 +323,7 @@ pub fn hide_preferences(app: &AppHandle) -> Result<()> {
 pub fn show_companion(app: &AppHandle) -> Result<()> {
     let companion = window(app, "companion")?;
     let flags = app.state::<AppState>().flags.lock().expect("flags").clone();
-    let (default_width, height) = companion_size(&flags);
+    let (default_width, height) = companion_window_size(app, &flags);
     let width = if flags.masked {
         default_width
     } else {
@@ -448,6 +451,10 @@ pub fn sync_windows(app: &AppHandle) -> Result<()> {
         hide_companion(app)?;
     }
     apply_keep_above(app)?;
+    state
+        .checkin
+        .set_content_ready(snapshot.strip_intention.is_some() && !snapshot.day_closed);
+    crate::checkin::wake(app);
     Ok(())
 }
 
@@ -628,6 +635,10 @@ fn wait_for_pending_writes(store: &crate::store::Store) {
 }
 
 pub fn quit_with_flush(app: &AppHandle) {
+    // A live check-in is dropped. Quitting mid check-in records nothing.
+    if let Some(state) = app.try_state::<AppState>() {
+        state.checkin.abandon();
+    }
     let handle = app.clone();
     std::thread::spawn(move || {
         let state = handle.state::<AppState>();
@@ -1306,7 +1317,7 @@ pub fn apply_companion_strip_size(app: &AppHandle) -> Result<()> {
         return Ok(());
     };
     let flags = app.state::<AppState>().flags.lock().expect("flags").clone();
-    let (fallback_width, height) = companion_size(&flags);
+    let (fallback_width, height) = companion_window_size(app, &flags);
     let width = if flags.masked {
         fallback_width
     } else {
@@ -1335,6 +1346,15 @@ pub fn companion_size(flags: &Flags) -> (f64, f64) {
         let max = clamp_strip_max_width(flags.strip_max_width);
         (420.0_f64.min(max).max(STRIP_MAX_WIDTH_MIN.min(max)), height)
     }
+}
+
+pub fn companion_window_size(app: &AppHandle, flags: &Flags) -> (f64, f64) {
+    let (width, mut height) = companion_size(flags);
+    if app.state::<AppState>().checkin.showing() && !flags.masked {
+        let strip_height = crate::flags::clamp_strip_height(flags.strip_height);
+        height = strip_height + CHECKIN_EXTRA;
+    }
+    (width, height)
 }
 
 /// Drop unused WebKit caches and APIs on every webview. The shared context

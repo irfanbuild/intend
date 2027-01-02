@@ -28,6 +28,7 @@ export type DayView = {
   reflection: string | null;
   closed: boolean;
   thoughts: Thought[];
+  checkIns: CheckIn[];
   previousDay: string | null;
   nextDay: string | null;
   captureDraft: Draft | null;
@@ -60,6 +61,25 @@ export type Flags = {
   mirrorFolder: string | null;
   stripHeight: number;
   stripMaxWidth: number;
+  checkIn: boolean;
+  checkInEvery: number;
+  quietStart: string;
+  quietEnd: string;
+};
+
+export type CheckIn = {
+  id: string;
+  localDay: string;
+  atMs: number;
+  offsetMinutes: number;
+  answer: "held" | "drifted" | "later";
+  note: string | null;
+  clock: string;
+};
+
+export type CheckInEvent = {
+  id: string;
+  clock: string;
 };
 
 export type DesktopStatus = {
@@ -68,6 +88,8 @@ export type DesktopStatus = {
   shortcutBound: string | null;
   captureCommand: string;
   shortcutSetup: "gnome" | "native";
+  notesFolder: string | null;
+  dataFolder: string | null;
 };
 
 let writeChain: Promise<void> = Promise.resolve();
@@ -128,6 +150,15 @@ export const api = {
   setStripSize: (height: number, maxWidth: number) =>
     invoke<Flags>("set_strip_size", { height, maxWidth }),
   popupCompanionMenu: () => invoke<void>("popup_companion_menu"),
+  checkInShown: (id: string) => invoke<void>("check_in_shown", { id }),
+  recordCheckIn: (id: string, answer: "held" | "drifted" | "later") =>
+    queueWrite(() => invoke<CheckIn>("record_check_in", { id, answer })),
+  attachCheckInNote: (id: string, note: string | null) =>
+    queueWrite(() => invoke<CheckIn>("attach_check_in_note", { id, note })),
+  finishCheckIn: () => invoke<void>("finish_check_in"),
+  setCheckIn: (checkIn: boolean) => invoke<Flags>("set_check_in", { checkIn }),
+  setCheckInEvery: (every: number) => invoke<Flags>("set_check_in_every", { every }),
+  setQuietHours: (start: string, end: string) => invoke<Flags>("set_quiet_hours", { start, end }),
 };
 
 export function onChanged(handler: () => void) {
@@ -144,4 +175,12 @@ export function onCaptureBlur(handler: () => void) {
 
 export function onFlush(handler: () => void) {
   return listen("intend://flush", handler);
+}
+
+export function onCheckIn(handler: (event: CheckInEvent) => void) {
+  return listen<CheckInEvent>("intend://check-in", (event) => handler(event.payload));
+}
+
+export function onCheckInEnd(handler: () => void) {
+  return listen("intend://check-in-end", handler);
 }
