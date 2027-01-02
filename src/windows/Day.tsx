@@ -46,6 +46,7 @@ export function Day() {
   const [answer, setAnswer] = useState("");
   const [answerSaved, setAnswerSaved] = useState(false);
   const answerRef = useRef("");
+  const answerDayRef = useRef("");
   const answerIdRef = useRef<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -164,7 +165,7 @@ export function Day() {
     if (moving) {
       // Keep unsaved text as a draft of the day it was typed on before another day replaces it.
       switching.current = true;
-      if (!(await flushDrafts())) {
+      if (!(await saveAnswer()) || !(await flushDrafts())) {
         // Unsaved text could not be kept: stay on this day with the error showing.
         switching.current = false;
         return;
@@ -234,8 +235,8 @@ export function Day() {
     });
     const unlistenFlush = onFlush(() => {
       // Ack only once the drafts are saved: the window is destroyed on the ack.
-      void flushDrafts().then((saved) => {
-        if (saved) return api.flushAck();
+      void saveAnswer().then(async (kept) => {
+        if (kept && (await flushDrafts())) await api.flushAck();
       });
     });
     const onWindowBlur = () => {
@@ -264,11 +265,12 @@ export function Day() {
 
   /** Saves a typed answer as a thought, with its question. False if saving failed. */
   async function saveAnswer() {
-    if (!view || !trimmed(answerRef.current)) return true;
-    const question = copy.questions[questionIndex(view.localDay, copy.questions.length)];
+    const day = answerDayRef.current;
+    if (!day || !trimmed(answerRef.current)) return true;
+    const question = copy.questions[questionIndex(day, copy.questions.length)];
     const id = answerIdRef.current ?? (answerIdRef.current = crypto.randomUUID());
     try {
-      await api.commitThought(id, `${question}\n${answerRef.current}`, view.localDay);
+      await api.commitThought(id, `${question}\n${answerRef.current}`, day);
     } catch {
       setFailed("answer");
       setError(copy.saveFailed);
@@ -444,6 +446,8 @@ export function Day() {
           ? (openThought?.body ?? "")
           : failed === "add"
             ? newThoughtRef.current
+            : failed === "answer"
+              ? answerRef.current
             : intention;
     void navigator.clipboard.writeText(text);
   }
@@ -516,7 +520,11 @@ export function Day() {
           className="icon-btn"
           aria-label={copy.closeWindow}
           onClick={() => {
-            void flushDrafts().then(() => api.hideDay());
+            void saveAnswer().then(async (kept) => {
+              if (!kept) return;
+              await flushDrafts();
+              await api.hideDay();
+            });
           }}
         >
           ×
@@ -570,6 +578,7 @@ export function Day() {
                     aria-label={copy.questionWrite}
                     onChange={(event) => {
                       answerRef.current = event.target.value;
+                      answerDayRef.current = view.localDay;
                       setAnswer(event.target.value);
                     }}
                     onKeyDown={(event) => {
