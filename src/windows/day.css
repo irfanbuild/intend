@@ -93,6 +93,7 @@ html[data-palette="original"] .art {
 }
 .thought time { color: var(--muted); font-size: 15px; }
 .thought.no-clock { grid-template-columns: 1fr; }
+.thought span { white-space: pre-wrap; overflow-wrap: anywhere; }
 .add-thought { margin: 12px 0 8px; }
 .add-thought textarea {
   width: 100%;

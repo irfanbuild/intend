@@ -13,7 +13,7 @@ import {
   STRIP_MIN_WIDTH,
   stripHeightPreset,
 } from "../lib/strip";
-import { isQuietHhmm } from "../lib/checkin";
+import { CHECKIN_PRESETS, isQuietHhmm, parseCheckInMinutes } from "../lib/checkin";
 import { APPEARANCES, PALETTES, applyTheme, normalizeAppearance, normalizePalette } from "../lib/theme";
 import { Mark } from "../Mark";
 import { ResizeHandles, startHeaderDrag } from "./Chrome";
@@ -29,6 +29,9 @@ export function Preferences() {
   const [customHeightMode, setCustomHeightMode] = useState(false);
   const [quietStartDraft, setQuietStartDraft] = useState("");
   const [quietEndDraft, setQuietEndDraft] = useState("");
+  const [everyDraft, setEveryDraft] = useState("");
+  const [customEveryMode, setCustomEveryMode] = useState(false);
+  const editingEvery = useRef(false);
   const editingHeight = useRef(false);
   const editingWidth = useRef(false);
   const editingQuietStart = useRef(false);
@@ -52,6 +55,10 @@ export function Preferences() {
       }
       if (!editingWidth.current) {
         setMaxWidthDraft(String(savedStrip.current.maxWidth));
+      }
+      if (!editingEvery.current) {
+        setEveryDraft(String(next.checkInEvery));
+        setCustomEveryMode(!CHECKIN_PRESETS.includes(next.checkInEvery));
       }
       if (!editingQuietStart.current) {
         setQuietStartDraft(next.quietStart);
@@ -242,18 +249,53 @@ export function Preferences() {
           <span>{copy.checkInEvery}</span>
           <select
             className="prefs-select"
-            value={flags.checkInEvery}
+            value={customEveryMode ? "custom" : flags.checkInEvery}
             onChange={(event) => {
+              const custom = event.target.value === "custom";
+              setCustomEveryMode(custom);
+              // Hold Custom open: a reload before the field is focused would close it.
+              editingEvery.current = custom;
+              if (custom) return;
+              setEveryDraft(event.target.value);
               void api.setCheckInEvery(Number(event.target.value)).then(load).catch(() => undefined);
             }}
           >
-            {[45, 60, 90, 120].map((minutes) => (
+            {CHECKIN_PRESETS.map((minutes) => (
               <option key={minutes} value={minutes}>
                 {minutes} {copy.checkInEveryMin}
               </option>
             ))}
+            <option value="custom">{copy.checkInCustom}</option>
           </select>
         </label>
+        {customEveryMode ? (
+          <label className="prefs-row">
+            <span>{copy.checkInMinutes}</span>
+            <input
+              className="prefs-number"
+              type="number"
+              min={1}
+              max={480}
+              value={everyDraft}
+              onFocus={() => {
+                editingEvery.current = true;
+              }}
+              onChange={(event) => setEveryDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+              }}
+              onBlur={() => {
+                editingEvery.current = false;
+                const minutes = parseCheckInMinutes(everyDraft);
+                if (minutes === null || minutes === flags.checkInEvery) {
+                  setEveryDraft(String(flags.checkInEvery));
+                  return;
+                }
+                void api.setCheckInEvery(minutes).then(load).catch(() => undefined);
+              }}
+            />
+          </label>
+        ) : null}
         <label className="prefs-row">
           <span>{copy.quietStart}</span>
           <input

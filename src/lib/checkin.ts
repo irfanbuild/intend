@@ -38,3 +38,12 @@ export function trimmedNote(value: string): string {
     .trim();
   return Array.from(clean).slice(0, CHECKIN_NOTE_MAX).join("").trim();
 }
+
+export const CHECKIN_PRESETS = [45, 60, 90, 120];
+
+/** Whole minutes from 1 to 480; null when the text isn't a usable number. */
+export function parseCheckInMinutes(raw: string): number | null {
+  const minutes = Number(raw.trim());
+  if (!Number.isInteger(minutes) || minutes < 1) return null;
+  return Math.min(minutes, 480);
+}

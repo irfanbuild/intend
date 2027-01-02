@@ -80,6 +80,8 @@ export const copy = {
   checkIn: "Check in",
   checkInEvery: "Every",
   checkInEveryMin: "min",
+  checkInCustom: "Custom",
+  checkInMinutes: "Minutes",
   quietHours: "Quiet hours",
   quietStart: "Quiet hours start",
   quietEnd: "Quiet hours end",

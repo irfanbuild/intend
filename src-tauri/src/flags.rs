@@ -71,7 +71,8 @@ pub const STRIP_HINT_EXTRA: f64 = 48.0;
 pub const STRIP_DESIGN_HEIGHT: f64 = 60.0;
 pub const STRIP_MASKED_WIDTH: f64 = 202.0;
 pub const CHECK_IN_EVERY_DEFAULT: u32 = 90;
-pub const CHECK_IN_EVERY_OPTIONS: [u32; 4] = [45, 60, 90, 120];
+pub const CHECK_IN_EVERY_MIN: u32 = 1;
+pub const CHECK_IN_EVERY_MAX: u32 = 480;
 pub const QUIET_START_DEFAULT: &str = "19:00";
 pub const QUIET_END_DEFAULT: &str = "09:00";
 pub const CHECKIN_EXTRA: f64 = 128.0;
@@ -139,10 +140,10 @@ fn default_quiet_end() -> String {
 }
 
 pub fn normalize_check_in_every(value: u32) -> u32 {
-    if CHECK_IN_EVERY_OPTIONS.contains(&value) {
-        value
-    } else {
+    if value == 0 {
         CHECK_IN_EVERY_DEFAULT
+    } else {
+        value.clamp(CHECK_IN_EVERY_MIN, CHECK_IN_EVERY_MAX)
     }
 }
 
@@ -314,12 +315,18 @@ mod tests {
         assert_eq!(flags.quiet_start, "19:00");
         assert_eq!(flags.quiet_end, "09:00");
         let odd: Flags =
-            serde_json::from_str(r#"{"checkInEvery":15,"quietStart":"25:00","quietEnd":"9:00"}"#)
+            serde_json::from_str(r#"{"checkInEvery":0,"quietStart":"25:00","quietEnd":"9:00"}"#)
                 .unwrap();
         let odd = odd.sanitized();
         assert_eq!(odd.check_in_every, 90);
         assert_eq!(odd.quiet_start, "19:00");
         assert_eq!(odd.quiet_end, "09:00");
+    }
+
+    #[test]
+    fn custom_check_in_interval_is_kept_within_limits() {
+        assert_eq!(normalize_check_in_every(5), 5);
+        assert_eq!(normalize_check_in_every(1000), CHECK_IN_EVERY_MAX);
     }
 
     #[test]

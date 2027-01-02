@@ -179,7 +179,7 @@ body { background: transparent; }
 }
 .checkin-chips {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
 .checkin-chips button {
   flex: 1;
@@ -189,7 +189,8 @@ body { background: transparent; }
   background: var(--soft);
   color: var(--ink);
   font-size: 12px;
-  padding: 0 8px;
+  padding: 0 4px;
+  white-space: nowrap;
 }
 .checkin-note {
   width: 100%;
